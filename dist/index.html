@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'none'; img-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fafbf8">
+  <meta name="description" content="Three little robot puzzles, fresh every day. Choose Easy, Medium, or Hard and guide your bot home.">
+  <title>botle</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="puzzle.js" defer></script>
+  <script src="progress.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <noscript><p class="noscript-message">Enable JavaScript to play botle.</p></noscript>
+  <header class="site-header">
+    <a href="index.html" id="home-link" class="wordmark" aria-label="botle home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v5M12 4h8"/><rect x="5" y="10" width="22" height="17" rx="5"/><path d="M1 16v6m30-6v6M11 17v2m10-2v2m-9 4h8"/></svg>botle</a>
+    <button class="text-button" id="help-button">How to play <span class="help-mark">?</span></button>
+  </header>
+  <main>
+    <section id="home-view" class="home-view" aria-labelledby="home-title">
+      <div class="landing-bot" aria-hidden="true"><div class="bot-body"><div class="bot-eyes"><i></i><i></i></div><span class="bot-nose"></span></div></div>
+      <h1 id="home-title" tabindex="-1">botle</h1>
+      <button id="play-today" class="play-today">Play today’s puzzles</button>
+      <div class="home-levels" aria-label="Choose a daily puzzle">
+        <button data-open-level="easy">Easy<span class="home-check" aria-hidden="true"></span></button>
+        <button data-open-level="medium">Medium<span class="home-check" aria-hidden="true"></span></button>
+        <button data-open-level="hard">Hard<span class="home-check" aria-hidden="true"></span></button>
+      </div>
+      <time id="home-date" class="home-date"></time>
+      <p id="home-progress" class="home-progress">0 of 3 solved</p>
+    </section>
+    <div id="play-view" class="play-view" hidden>
+    <div class="play-navigation"><button id="back-home" class="text-button">Home</button><span id="daily-progress" role="status">0 of 3 solved</span></div>
+    <section class="intro" aria-labelledby="title">
+      <div><h1 id="title">botle</h1></div>
+      <div class="today"><time id="puzzle-date"></time></div>
+    </section>
+    <div class="puzzle-toolbar">
+      <div class="difficulty-tabs" role="tablist" aria-label="Daily puzzle difficulty">
+        <button id="tab-easy" role="tab" data-difficulty="easy" aria-selected="true" aria-controls="game-panel" tabindex="0"><span>Easy</span><span class="completion" aria-hidden="true"></span></button>
+        <button id="tab-medium" role="tab" data-difficulty="medium" aria-selected="false" aria-controls="game-panel" tabindex="-1"><span>Medium</span><span class="completion" aria-hidden="true"></span></button>
+        <button id="tab-hard" role="tab" data-difficulty="hard" aria-selected="false" aria-controls="game-panel" tabindex="-1"><span>Hard</span><span class="completion" aria-hidden="true"></span></button>
+      </div>
+      <span id="board-size" class="board-size">4 × 4 board</span>
+    </div>
+    <section id="game-panel" role="tabpanel" aria-labelledby="tab-easy" tabindex="0">
+    <div class="game">
+      <div class="board-column">
+        <div class="board" id="board" role="img" aria-label="Loading today's puzzle"></div>
+        <div class="board-legend"><span><i class="legend-bot"></i><span id="facing-label">Facing right</span></span><span><i class="legend-home"></i>Home</span><span><i class="legend-wall"></i>Obstacle</span></div>
+      </div>
+      <div class="program-column">
+        <div class="section-heading"><h2>Your route</h2><span id="command-count">0 / 16</span></div>
+        <div class="palette" aria-label="Add a command">
+          <button class="command-button" data-command="F"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-5 5 5-5 5 5"/></svg><span>Forward</span><kbd>W</kbd></button>
+          <button class="command-button" data-command="L"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19v-5a6 6 0 0 0-6-6H5m5-5L5 8l5 5"/></svg><span>Turn left</span><kbd>A</kbd></button>
+          <button class="command-button" data-command="R"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19v-5a6 6 0 0 1 6-6h8m-5-5 5 5-5 5"/></svg><span>Turn right</span><kbd>D</kbd></button>
+        </div>
+        <div class="sequence" id="sequence" aria-label="Your command sequence"><p class="empty-sequence">Add commands.</p></div>
+        <div class="sequence-tools"><span>Tap a step to remove it</span><div><button id="undo" class="text-button" disabled>Undo</button><button id="clear" class="text-button" disabled>Clear</button></div></div>
+        <button id="run" class="run-button" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 9 6-9 6Z"/></svg><span>Run your route</span></button>
+        <p id="status" class="status" role="status" aria-live="polite">Facing right.</p>
+        <button id="hint" class="text-button hint-button">Hint</button>
+      </div>
+    </div>
+    <section id="success" class="success" hidden aria-labelledby="success-title"><div class="success-icon">✦</div><div><h2 id="success-title">Solved</h2><p id="success-details"></p></div><div class="success-actions"><button id="next-level" class="share-button">Play Medium</button><button id="share" class="share-button">Share your solve</button></div></section>
+    </section>
+    </div>
+    <footer class="site-footer"><p id="next-puzzle">New puzzles at 00:00 UTC</p></footer>
+  </main>
+  <dialog id="help-dialog"><button class="close-button" id="close-help" aria-label="Close instructions">×</button><p class="eyebrow">HELLO, HUMAN</p><h2>Help a little bot<br>find its way home.</h2><p>Your bot starts in the bottom-left corner, facing right. Home is the green tile.</p><ol><li>Choose <strong>Easy</strong> (4 × 4), <strong>Medium</strong> (5 × 5), or <strong>Hard</strong> (6 × 6). Each is a different daily puzzle.</li><li>Tap <strong>Forward</strong>, <strong>Turn left</strong>, or <strong>Turn right</strong> to build a route. Turns rotate in place; forward moves one tile.</li><li>Press <strong>Run your route</strong>. Avoid obstacles and the edge of the board.</li></ol><p>Tap any command to remove it. Switch levels any time; each route is saved separately. There’s no timer and no penalty for trying again.</p><p class="dialog-note">Three new puzzles arrive daily at midnight UTC. Your progress is saved in this browser.</p><button class="run-button" id="start-playing">Let’s play</button></dialog>
+</body>
+</html>
