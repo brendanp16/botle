@@ -2,6 +2,11 @@
 
 A daily robot, in pieces, in a bottle. Tilt the bottle; everything loose slides until it hits something; put the robot back together and meet it. One bottle a day. Everyone gets the same robot for the same calendar date.
 
+<p>
+  <img src="docs/practice.png" width="280" alt="The practice bottle: a blue robot's head, body and legs lie apart among rocks, with an arrow showing the first tilt.">
+  <img src="docs/awake.png" width="280" alt="The finish screen: Ziggy, a cat-eared robot, is awake after 6 tilts, the shortest possible, above Share and Try again buttons and a countdown to the next robot.">
+</p>
+
 Plain HTML, CSS and JavaScript. No build step, no dependencies, no backend, no network requests. The thinking behind it is in [PRD.md](PRD.md).
 
 ## Run it

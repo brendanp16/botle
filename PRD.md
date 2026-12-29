@@ -1,6 +1,6 @@
 # botle: a robot in a bottle
 
-Status: shipped on `Brendan/botle-c`. This document was written before the build and updated to match what shipped. Since then: one level per day, and the day now changes at local midnight (see the end).
+Status: shipped. This document was written before the build and updated to match what shipped. Since then: one level per day, and the day now changes at local midnight (see the end).
 
 ## In one paragraph
 
