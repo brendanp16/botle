@@ -1,0 +1,157 @@
+# botle: a robot in a bottle
+
+Status: shipped on `Brendan/botle-c`. This document was written before the build and updated to match what shipped.
+
+## In one paragraph
+
+Every day a bottle washes up with a little robot inside, shaken to pieces. You tilt the bottle; everything loose slides until it hits something; parts snap together when they come to rest in the right order. When the robot is whole it wakes up, tells you who it is, and joins its crew of seven for the week. Everyone gets the same robot on the same UTC day. The name finally means something: bot + bottle.
+
+## What is wrong with today's botle
+
+I played all three levels at desktop size and at 375px, and read the code.
+
+1. **You are programming, not playing.** You queue up to 32 Forward / Turn left / Turn right commands, then watch. Nothing on the board responds while you think. Feedback arrives at the end, as "Obstacle at step 7."
+2. **The puzzle is mostly bookkeeping.** On an open grid the route is visible at a glance. The work is translating it into turns without miscounting, which is transcription and not insight.
+3. **The robot is a cursor.** It has a face, but no name, no reaction beyond a red outline, and it is identical every day.
+4. **On a phone the main button is off screen.** At 375 × 740 the board, tabs, headings and palette push the route and Run button below the fold.
+5. **Nothing carries over to tomorrow.** Three ticks reset at midnight. There is no collection, history or story, and the share text ("9 commands to home") says nothing about how it went.
+
+## Research
+
+I opened and used enclose.horse, Clues by Sam and LinkedIn's Zip in a browser, and read the pages below. Items marked † I saw only as search summaries, so treat them as leads.
+
+| Finding | Source | What it means here |
+| --- | --- | --- |
+| Good puzzles have "a clear aha moment" and are never unfair; "variety matters more than difficulty". | [enclose.horse, How we design daily puzzles](https://enclose.horse/blog/how-we-design-daily-puzzles) | Choose boards for quality offline instead of taking whatever a generator emits at midnight. Vary the ingredients across the week. |
+| Committing to one answer "creates real stakes"; medals are measured against a computed optimum. | [enclose.horse, By the numbers](https://enclose.horse/blog/enclose-horse-by-the-numbers) | Lock in the first finish as the day's result. Reveal the shortest possible route only afterwards. |
+| The horse has opinions, and players click it to hear them. | [enclose.horse, Lovebirds](https://enclose.horse/blog/introducing-the-lovebirds-bonus-round) | Personality can live inside the puzzle and not only around it. |
+| Clues by Sam: every step is provable, difficulty climbs through the week, and incidental character quips are singled out as "delightful". | [cluesbysam.com](https://cluesbysam.com/), [Room Escape Artist guide](https://roomescapeartist.com/2025/09/06/daily-puzzle-game-recommendations-guide/) | A weekly climb, a fairness guarantee stated in plain words, and good small writing. |
+| Zip puts its rules under the board as two pictures and six words. | [LinkedIn Zip](https://www.linkedin.com/games/zip/) | Teach by doing, then keep a tiny picture rule available. |
+| Wordle works because the goal is instantly clear, failing is expected, there are many routes to one answer, and the result shows your path without spoiling it. | [Dan Meyer / Desmos](https://danmeyer.substack.com/p/why-wordle-works-according-to-desmos) | Share the rhythm of the solve, never the directions. |
+| Separating the easy daily action from the harder goal raised day-14 retention by 3.3% (relative). | [Duolingo, Improving the streak](https://blog.duolingo.com/improving-the-streak) | Waking the robot is always achievable. The shortest route is a separate, optional goal. |
+| Streaks run on fear of loss, and a broken one is a natural exit. | [Mobbin, 859 streak designs](https://mobbin.com/blog/streaks-are-about-losing-a-study-of-859-streak-designs); Zach Gage in [Axios](https://www.axios.com/2022/02/11/snapping-wordle-streak) † | The headline number only ever goes up. Missed bottles can still be opened. |
+| Finch: a pet with a life of its own, plus an appointment ("what did it find?"), brings people back. | [Deconstructor of Fun](https://www.deconstructoroffun.com/blog/x0hd2ssr80y5n7gv0w967pg7hwd7tl) | Today's robot names tomorrow's. The return is about someone, not a counter. |
+| Neko Atsume: collecting distinct characters with no punishment. | [Wikipedia](https://www.wikipedia.org/wiki/Neko_Atsume) † | A shelf of individuals, each with a name and a job. |
+
+**Overused already:** guess-in-six word grids, "-dle" trivia, group-the-sixteen, Queens/Tango-style latin-square logic, draw-one-path-through-every-cell. The Room Escape Artist list covers dozens of each.
+
+**Known relatives of this mechanic:** tilting everything at once is an old and good idea ([synchronised-tilt mazes](https://clickmazes.com/newtilt/new-ixtilt.htm) †, [Tilt & Sort](https://playgama.com/game/tilt--sort) †). I did not find a daily one, or one where the loose pieces assemble into a character and change shape as they join. I cannot rule out that one exists.
+
+## Concepts considered
+
+1. **Slide home.** The robot slides until it hits a wall, collecting parts on the way (Ricochet Robots). Good feel, proven depth, but the robot is still a token on a board and every day ends the same way.
+2. **Terrarium.** A persistent robot asks for one thing a day and you solve a small puzzle to provide it. Strong attachment, but the puzzle and the caring are separate, so one becomes a chore gate for the other.
+3. **Robot in a bottle (chosen).** The puzzle *is* the act of care: every tilt moves the patient, every snap visibly makes someone more whole, and winning is meeting them. It is one gesture, it explains the name, and it produces a new character daily to talk about.
+
+I checked concept 3 for depth before committing. With three parts on a 5 × 5 to 6 × 6 board, shortest solutions run from 4 to 15 tilts while aimless tilting typically needs 60 to 400. It is a puzzle and not a fidget toy.
+
+## Rules
+
+1. Tilt the bottle left, right, up or down. Everything loose slides at once until it meets rock, glass or another piece.
+2. When things stop, a head resting directly **above** a body snaps on. So does a body directly above legs. Snapped parts stay together and slide as one.
+3. Head, body and legs together: the robot wakes up. That is the whole goal.
+
+Details:
+
+- Snapping is only checked once everything has stopped. Parts sliding past each other do not join.
+- A tilt that moves nothing does not count.
+- Some bottles have a **stowaway crab**. It slides like everything else and joins nothing. It is sometimes in the way and sometimes exactly the stopper you need.
+- **Back** and **Start over** are free and unlimited. The score is the number of tilts in the route that woke the robot.
+- **Nudge** leans the bottle in the direction of a shortest route from wherever you are. Nudges are counted and shown in the result.
+- **You cannot get stuck.** Every position you can reach in every bottle can still be finished.
+- The first wake-up is the day's result and never changes. You can then try for a shorter route, which is saved as your best.
+
+How the robot feels depends on the route: the shortest route is **Flawless**, up to 3 more is **Gentle**, up to 9 more is **Bumpy**, and beyond that it is **Seasick** (and looks it).
+
+## Daily bottle and difficulty
+
+Boards are found offline by `tools/find-bottles.cjs` and stored in `dist/bottles.js`: 56 per weekday, 392 in all. The date picks the board by arithmetic, so everyone gets the same one with no waiting and no midnight generator failure. After 56 weeks the bank repeats mirrored left to right, giving 784 days (over two years) before an exact repeat. Mirroring keeps every bottle solvable because robots assemble vertically.
+
+A board is accepted only if a full search of its reachable positions shows that:
+
+- it is solvable, and its shortest route is within the weekday's band;
+- every reachable position can still be finished;
+- the two snaps happen on different tilts, not on the first one;
+- all open cells are connected.
+
+Among accepted boards the search prefers few alternative shortest routes, and a target amount of "wander" (the median number of random tilts needed), so bottles are neither trivial nor needles in haystacks.
+
+| Day | Board | Pieces | Shortest route |
+| --- | --- | --- | --- |
+| Monday | 5 × 5 | 3 parts | 4–5 |
+| Tuesday | 5 × 5 | 3 parts | 6–7 |
+| Wednesday | 5 × 5 | 3 parts + crab | 6–7 |
+| Thursday | 5 × 6 | 3 parts | 8–9 |
+| Friday | 5 × 6 | 3 parts | 10–11 |
+| Saturday | 5 × 6 | 3 parts + crab | 9–11 |
+| Sunday | 6 × 6 | 3 parts | 12–14 |
+
+## The robots
+
+- **Look** is assembled from the date: head, eyes, topper, body, chest emblem, legs and enamel colours. Within a crew, no two share a colour scheme or topper.
+- **Name, job and first words.** Crews of seven share a theme for the week (The Night Kitchen, The Lost Property Office). Twenty-six crews are written by hand, 182 robots, before themes come round again with new names, faces and bottles.
+- **In the bottle** the head is awake. It watches your finger, braces when it slides, winces when it hits something, looks for its body, and comments. This is the feedback channel for the puzzle as well as the charm.
+- **Botle** is the robot in the practice bottle and the host of the shelf.
+
+## Onboarding
+
+First visit opens a tiny practice bottle containing Botle. It is three guided tilts: one instruction at a time, an arrow for the suggested tilt, and the snap rule explained at the moment it happens. It takes about ten seconds and can be skipped. Then today's bottle. Help repeats the rules as three pictures.
+
+## Finish and share
+
+The last part snaps, the eyes open, the cork pops, and the robot stands up out of the bottle and introduces itself. The card shows tilts, how it feels, the shortest possible route, tomorrow's robot, and a countdown.
+
+Share text shows the rhythm of the solve and not the directions:
+
+```
+botle 2 · Pim, night baker
+⚪⚪⚪🔩⚪⚪💡
+7 tilts · shortest is 6
+```
+
+⚪ is a tilt, 🔩 a tilt that joined something, 💡 the one that woke it.
+
+## Reasons to come back
+
+1. **Someone specific is next.** Each robot mentions tomorrow's by name and job, and tomorrow's really is that robot.
+2. **The crew.** Seven slots, Monday to Sunday, always in view. Wake all seven for a crew photo.
+3. **The weekly climb.** Monday is a warm-up and Sunday is a proper knot.
+4. **The shelf.** Every robot you have woken stays, standing with its crew, and responds when tapped.
+5. **No punishment.** Missed bottles stay openable. "Robots awake" never goes down. Days in a row is shown quietly, when it is two or more.
+
+## Look, sound and feel
+
+- **Place:** looking down on the sea, a bottle bobbing in it, sand inside. The sea colour changes with each crew. Robots are bright enamel toys with dark outlines, so shape reads before colour.
+- **Tilt:** the bottle leans in 3D with your finger before you commit, and pieces strain toward the low side. Pieces accelerate, land at different moments, squash, and clink. Snaps flash and climb a scale: first joint, second joint, wake-up tune.
+- **Sound** is synthesised with Web Audio, starts only after you interact, and has a visible switch. Each robot has its own five-note tune.
+- **Reduced motion:** no lean, bobbing, bubbles or bounce; pieces move quickly and plainly.
+
+## Accessibility
+
+Swipe, mouse drag, four on-screen tilt buttons, arrow keys or WASD. Backspace or Z goes back, R starts over, N nudges. The bottle has a text description, and each tilt is announced with positions and snaps. Parts differ by shape, not colour. Focus is always visible.
+
+## Scope
+
+In: everything above; works offline from any static host once loaded; progress in localStorage with an in-memory fallback.
+
+Left out, on purpose:
+
+- **Leaderboards, player counts, "x% solved it".** There is no backend, so any number would be invented.
+- **Tilting the phone itself.** Sensor permission prompts and accidental tilts would spoil a puzzle about careful tilts.
+- **A timer.** It punishes looking, which is the good part.
+- **Difficulty tabs or a second daily bottle.** One robot a day keeps "did you meet Pim?" a shared question. Missed bottles serve anyone who wants more.
+- **Streak freezes, currencies, unlockable cosmetics.**
+
+## Acceptance criteria
+
+- [ ] `npm run check` passes.
+- [ ] For all 784 dates in the cycle: the bottle is deterministic, solvable, within its weekday band, and never strands the player from any reachable position.
+- [ ] Robots do not repeat a look within 365 consecutive days; each crew has seven different names, colour schemes and toppers.
+- [ ] The robot named as tomorrow's is the one that arrives tomorrow.
+- [ ] A new visitor sees the practice bottle, can finish or skip it, and reaches today's bottle.
+- [ ] At 375 × 667 the bottle and its controls fit without scrolling, and nothing scrolls sideways at 375px or desktop.
+- [ ] Today's bottle can be completed by swipe, by button and by keyboard alone.
+- [ ] Finishing shows the robot, result, share text and tomorrow; a reload keeps them.
+- [ ] An unfinished route survives a reload. With localStorage blocked the game still plays. Old `daily-bot:*` data and malformed saves do no harm.
+- [ ] No console errors, no external requests, no inline script or style attributes; the page and header CSP agree.
+- [ ] With reduced motion set, there is no lean, bob or bounce.
