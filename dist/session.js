@@ -87,11 +87,8 @@
       nudge(){const route=E.solve(bottle,past.at(-1));if(!route)return null;day.nudges++;return route[0]}
     };
   }
-  // How the trip felt from the inside.
-  function feeling(tilts,par){
-    const over=tilts-par;
-    return over<=0?{name:'Flawless',mood:'happy',note:'the shortest there is'}:over<=3?{name:'Gentle',mood:'happy',note:`shortest is ${par}`}:over<=9?{name:'Bumpy',mood:'calm',note:`shortest is ${par}`}:{name:'Seasick',mood:'dizzy',note:`shortest is ${par}`};
-  }
+  // How the trip felt from the inside. It shows on the robot's face.
+  const feeling=(tilts,par)=>tilts<=par+3?'happy':tilts<=par+9?'calm':'dizzy';
   // The rhythm of the route: when things joined, never which way it went.
   function rhythm(bottle,route){
     const run=E.replay(bottle,route);if(!run)return'';
@@ -111,6 +108,8 @@
   function stats(days,today){
     const awake=Object.keys(days).filter(key=>days[key].first),onTime=new Set(awake.filter(key=>days[key].first.on===key));
     let at=D.dayIndex(today),run=0;if(!onTime.has(today))at--;
+    // Travelling west can put today behind a robot that is already awake.
+    while(onTime.has(D.keyAt(at+1)))at++;
     while(onTime.has(D.keyAt(at))){run++;at--}
     return{awake:awake.length,run};
   }

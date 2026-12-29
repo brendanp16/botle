@@ -5,6 +5,8 @@ const dist=path.join(__dirname,'../../dist'),VOID=new Set(['meta','link','br','i
 const modules={BotleEngine:'engine',BotleBottles:'bottles',BotleDaily:'daily',BotleCrews:'crews',BotleRobots:'robots',BotleSession:'session'};
 
 function createHarness(options={}){
+  // Node re-reads TZ when it is assigned. Every page gets a known zone, whatever the machine uses.
+  process.env.TZ=options.zone??'UTC';
   const values=options.values??new Map(),timers=new Map(),intervals=[],errors=[];
   let now=Date.parse(options.now??'2026-12-29T12:00:00Z'),timerId=0,document;
   class Element{
@@ -64,14 +66,16 @@ function createHarness(options={}){
     window:{addEventListener:(...args)=>windowEvents.addEventListener(...args),scrollTo(){}}
   };
   for(const [name,file] of Object.entries(modules))context[name]=require(path.join(dist,`${file}.js`));
-  context.BotleDaily={...context.BotleDaily,dayKey:(date=new TestDate())=>date.toISOString().slice(0,10)};
+  const real=context.BotleDaily;context.BotleDaily={...real,dayKey:(date=new TestDate())=>real.dayKey(date),untilTomorrow:(date=new TestDate())=>real.untilTomorrow(date)};
   vm.runInNewContext(fs.readFileSync(path.join(dist,'app.js'),'utf8'),context,{filename:'app.js'});
   const flush=()=>new Promise(resolve=>setImmediate(resolve)),$=id=>document.getElementById(id);
   const app={
     $,values,document,location,flush,errors,
     text:id=>$(id).textContent,shown:id=>!$(id).hidden,
     click:id=>$(id).dispatch('click'),
-    day:key=>document.querySelector(`[data-day="${key}"]`),
+    day:key=>document.querySelector(`[data-day="${key}"]`), // null when that day is not a button
+    slot:index=>$('week').children[index].children[0],
+    hash(value){location.hash=value;windowEvents.dispatch('hashchange')},resume(){document.hidden=false;document.dispatch('visibilitychange')},
     key:key=>document.dispatch('keydown',{key,target:document.body}),
     async advance(ms){
       const target=now+ms;

@@ -213,27 +213,7 @@
       'shade follower|We move at three o\'clock. Bring the cake.',
       'keeper of the last slice|I saved it. It was always going to be yours.']
   ];
-  // How today's robot mentions tomorrow's.
-  const HANDOFFS=[
-    'When you meet {name}, say I still have the ladder.',
-    '{name} is out there too. Listen for humming.',
-    'If you find {name}, start with the head. {name} likes to be asked first.',
-    '{name} owes me a song. No hurry.',
-    'Be gentle with {name}. All elbows.',
-    'Tell {name} I was very brave.',
-    '{name} floats badly, but with enthusiasm.',
-    'I saw {name} go past last night, upside down and waving.',
-    '{name} will say the bottle was fine. It was not fine.',
-    'You will like {name}. Everybody does, eventually.',
-    'Do not let {name} tell you the crab story.',
-    'Please find {name}. The place is too quiet.',
-    '{name} has my good screwdriver.',
-    'Say hello to {name}, slowly. Early starts are hard.',
-    '{name} packed the wrong legs again, I expect.',
-    'Watch for {name}. Smaller than you think. Louder, too.',
-    '{name} knows the way back. Sort of.'
-  ];
-  const BOTLE_LINES=['I was the first one in a bottle. Somebody put me together, and I never forgot it.','They all stay here. There is plenty of shelf.','Tap anybody. They like it.','A bottle you missed is not gone. It is only bobbing about.','I dust them on Thursdays.'];
-  const api={NAMES,CREWS,HANDOFFS,BOTLE_LINES};
+  const BOTLE_LINES=['I was the first one in a bottle. Somebody put me together, and I never forgot it.','They all stay here. There is plenty of shelf.','Tap anybody. They like it.','One bottle a day. I have thought about it, and it is the right number.','I dust them on Thursdays.'];
+  const api={NAMES,CREWS,BOTLE_LINES};
   if(typeof module!=='undefined')module.exports=api;else root.BotleCrews=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

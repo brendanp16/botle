@@ -19,9 +19,8 @@ test('waking today’s robot shows it, the result and the real tomorrow, and sur
   const app=createHarness({values:met()});await app.play(route(TODAY));await app.advance(3000);
   const check=page=>{
     const robot=R.robot(TODAY),next=R.robot('2026-12-30');
-    assert.equal(page.text('robot-name'),robot.name);assert.equal(page.text('robot-line'),robot.line);assert.match(page.text('feeling'),/Flawless.*the shortest there is/);
-    assert(page.text('tomorrow-who').includes(`${next.name}, ${next.job}`));assert(page.text('handoff').includes(next.name)||!robot.handoff.includes('{name}'));
-    assert.equal(page.shown('bottle'),false);assert.equal(page.text('crew-count'),'1 of 7 awake');assert.equal(page.text('shelf-count'),'1');assert.match(page.text('countdown'),/\dh \d\dm/);
+    assert.equal(page.text('robot-name'),robot.name);assert.equal(page.text('robot-line'),robot.line);assert.equal(page.text('result'),`${route(TODAY).length} tilts · the shortest!`);
+    assert.equal(page.shown('bottle'),false);assert.equal(page.text('crew-count'),'1 of 7 awake');assert.equal(page.text('shelf-count'),'1');assert.equal(page.text('countdown'),`${next.name} arrives in 12h 00m`);
   };
   check(app);assert.equal(app.save().days[TODAY].first.route,route(TODAY));check(createHarness({values:app.values}));
 });
@@ -53,28 +52,76 @@ test('data from the old game and broken saves are ignored',()=>{
     assert.equal(createHarness({values:new Map(raw?[...old,['botle:v2',raw]]:old)}).shown('bottle'),true);
   for(const hash of ['#hard','#__proto__','#2099-01-01','#2020-01-01'])assert.match(createHarness({values:met(),url:`https://botle.test/${hash}`}).text('bottle-title'),/^Today/);
 });
-test('missed bottles stay open, future ones stay shut',async()=>{
-  const app=createHarness({values:met()});assert.equal(app.day('2026-12-30').disabled,true);assert.equal(app.day(MONDAY).disabled,false);
-  app.day(MONDAY).dispatch('click');assert.match(app.text('bottle-title'),/^Monday/);assert.equal(app.location.hash,`#${MONDAY}`);
-  await app.play(route(MONDAY));await app.advance(3000);assert.equal(app.save().days[MONDAY].first.on,TODAY);
-  assert.equal(app.shown('tomorrow'),false);assert.equal(app.text('onward'),'Open today’s bottle');app.click('onward');assert.match(app.text('bottle-title'),/^Today/);
+const woke=(key,on=key)=>({route:'',nudges:0,first:{route:route(key),nudges:0,on},best:route(key)});
+const saved=days=>new Map([['botle:v2',JSON.stringify({met:true,days})]]);
+const onToday=(app,message)=>{assert.match(app.text('bottle-title'),/^Today, December 29/,message);assert.equal(app.location.hash,'',message)};
+
+test('a past day that was not finished cannot be opened by any route',async()=>{
+  // Never opened, and started but not finished: both are simply missed.
+  for(const values of [met(),saved({[MONDAY]:{route:route(MONDAY).slice(0,2),nudges:1,first:null,best:null}})]){
+    const app=createHarness({values,url:`https://botle.test/#${MONDAY}`});onToday(app,'link on load');
+    app.hash(`#${MONDAY}`);onToday(app,'link while open');
+    assert.equal(app.day(MONDAY),null);assert.equal(app.slot(0).tagName,'SPAN');assert.equal(app.slot(0).getAttribute('aria-label'),'Monday: missed');assert.match(app.slot(0).textContent,/missed/);
+    app.click('shelf-button');assert.equal(app.document.querySelector(`[data-shelf="${MONDAY}"]`),null);assert.match(app.$('shelf-crews').innerText??app.$('shelf-crews').textContent,/missed/);app.$('shelf').close();
+    await app.play(route(TODAY));await app.advance(3000);assert.equal(app.shown('onward'),false,'nothing further to open');
+    app.hash(`#${MONDAY}`);onToday(app,'link after finishing');assert.equal(app.text('robot-name'),R.robot(TODAY).name);
+    assert.equal(app.save().days[MONDAY]?.first??null,null);
+  }
+  // A record that claims a finish this bottle could not have had is not a way in either.
+  const forged=createHarness({values:saved({[MONDAY]:{route:'',nudges:0,first:{route:'LLLL',nudges:0,on:MONDAY},best:'LLLL'}}),url:`https://botle.test/#${MONDAY}`});
+  onToday(forged,'forged');assert.equal(forged.day(MONDAY),null);
+});
+test('days that have not come yet cannot be opened',()=>{
+  const app=createHarness({values:met(),url:'https://botle.test/#2026-12-30'});onToday(app);
+  assert.equal(app.day('2026-12-30'),null);assert.equal(app.slot(2).getAttribute('aria-label'),'Wednesday: not here yet');
+});
+test('a robot woken on an earlier day can be visited, but not tilted again',async()=>{
+  const app=createHarness({values:saved({[MONDAY]:woke(MONDAY)})});app.day(MONDAY).dispatch('click');
+  assert.equal(app.text('robot-name'),R.robot(MONDAY).name);assert.equal(app.location.hash,`#${MONDAY}`);assert.equal(app.shown('bottle'),false);assert.equal(app.shown('again'),false);assert.equal(app.shown('tomorrow'),false);
+  app.click('again');assert.equal(app.shown('bottle'),false,'even if the hidden button is pressed');
+  app.key('ArrowLeft');await app.advance(700);assert.equal(app.save().days[MONDAY].best,route(MONDAY));
+  assert.equal(createHarness({values:app.values,url:`https://botle.test/#${MONDAY}`}).text('robot-name'),R.robot(MONDAY).name);
+  app.click('shelf-button');app.document.querySelector(`[data-shelf="${MONDAY}"]`).dispatch('click');assert.match(app.$('shelf-crews').textContent,/Visit/);
+  assert.equal(app.text('onward'),'Open today’s bottle');app.click('onward');onToday(app);assert.equal(app.shown('bottle'),true);
+});
+test('finishing says done for today, and still allows a shorter try',async()=>{
+  const app=createHarness({values:met()});await app.play(route(TODAY));await app.advance(3000);
+  assert.equal(app.text('tilts'),'Done for today');assert.equal(app.text('countdown'),`${R.robot('2026-12-30').name} arrives in 12h 00m`);assert.equal(app.shown('onward'),false);
+  assert.equal(app.shown('again'),true);app.click('again');assert.equal(app.shown('bottle'),true);assert.equal(app.text('tilts'),'0 tilts');
 });
 test('a longer second trip never replaces the best one',async()=>{
   const app=createHarness({values:met()});await app.play(route(TODAY));await app.advance(3000);
   app.click('again');assert.equal(app.text('tilts'),'0 tilts');app.click('nudge');await app.advance(900);assert.match(app.text('announce'),/shortest route from here starts/);
   app.key('ArrowLeft');await app.advance(700);
-  const page=createHarness({values:app.values});assert.match(page.text('feeling'),/Flawless/);
+  const page=createHarness({values:app.values});assert.match(page.text('result'),/the shortest!/);
 });
-test('midnight moves a finished page on, but leaves a bottle in progress alone',async()=>{
+test('midnight moves on a finished page and an untouched bottle',async()=>{
   const done=createHarness({values:met()});await done.play(route(TODAY));await done.advance(3000);
   done.setDate('2026-12-30T00:00:05Z');done.tick();assert.match(done.text('bottle-title'),/^Today, December 30/);assert.equal(done.shown('bottle'),true);
-  const busy=createHarness({values:met()});await busy.play(route(TODAY).slice(0,2));
-  busy.setDate('2026-12-30T00:00:05Z');busy.tick();assert.equal(busy.text('tilts'),'2 tilts');assert.match(busy.text('bottle-title'),/^Tuesday/);assert.equal(busy.day('2026-12-30').disabled,false);
+  const idle=createHarness({values:met()});idle.setDate('2026-12-30T07:00:00Z');idle.resume();assert.match(idle.text('bottle-title'),/^Today, December 30/);
 });
-test('leaving mid-wake or mid-tilt cannot change another bottle',async()=>{
-  const app=createHarness({values:met()}),all=route(TODAY);await app.play(all.slice(0,-1));
+test('a bottle in progress at midnight can be finished, counts for its own day, and is then closed',async()=>{
+  const app=createHarness({values:met()}),all=route(TODAY);await app.play(all.slice(0,2));
+  app.setDate('2026-12-30T00:00:05Z');app.tick();
+  assert.equal(app.text('tilts'),'2 tilts');assert.match(app.text('bottle-title'),/^Tuesday/);assert.match(app.text('say'),/still finish/);
+  assert.equal(app.slot(1).tagName,'SPAN');assert.match(app.slot(1).getAttribute('aria-label'),/finishing/);assert(app.day('2026-12-30'));
+  const values=new Map(app.values);
+  await app.play(all.slice(2));await app.advance(3000);
+  assert.equal(app.text('robot-name'),R.robot(TODAY).name);assert.deepEqual(app.save().days[TODAY].first,{route:all,nudges:0,on:TODAY});
+  assert.equal(app.shown('again'),false);assert.equal(app.shown('tomorrow'),false);app.tick();assert.equal(app.text('robot-name'),R.robot(TODAY).name,'the result is not snatched away');
+  app.click('onward');assert.match(app.text('bottle-title'),/^Today, December 30/);
+  // Reloading instead gives up the old bottle.
+  const reloaded=createHarness({values,now:'2026-12-30T00:01:00Z'});assert.match(reloaded.text('bottle-title'),/^Today, December 30/);assert.equal(reloaded.slot(1).getAttribute('aria-label'),'Tuesday: missed');
+});
+test('finishing just after midnight, before the page has noticed, is not lost or replayable',async()=>{
+  const app=createHarness({values:met()}),all=route(TODAY);await app.play(all.slice(0,-1));app.setDate('2026-12-30T00:00:01Z');
+  await app.play(all.at(-1));await app.advance(3000);assert.equal(app.save().days[TODAY].first.on,TODAY);assert.equal(app.shown('again'),false);
+  app.tick();assert.equal(app.text('robot-name'),R.robot(TODAY).name);assert.equal(app.text('onward'),'Open today’s bottle');
+});
+test('leaving while a robot wakes cannot change another day',async()=>{
+  const app=createHarness({values:saved({[MONDAY]:woke(MONDAY)})}),all=route(TODAY);await app.play(all.slice(0,-1));
   app.key({L:'ArrowLeft',R:'ArrowRight',U:'ArrowUp',D:'ArrowDown'}[all.at(-1)]);await app.advance(500);app.day(MONDAY).dispatch('click');await app.advance(4000);
-  assert.match(app.text('bottle-title'),/^Monday/);assert.equal(app.shown('bottle'),true);assert.equal(app.text('tilts'),'0 tilts');assert(app.save().days[TODAY].first);
+  assert.match(app.text('bottle-title'),/^Monday/);assert.equal(app.text('robot-name'),R.robot(MONDAY).name);assert(app.save().days[TODAY].first);
 });
 test('sharing copies the result, and offers selected text when copying is blocked',async()=>{
   let copied='';const app=createHarness({values:met(),writeClipboard:async text=>{copied=text}});await app.play(route(TODAY));await app.advance(3000);
@@ -82,13 +129,16 @@ test('sharing copies the result, and offers selected text when copying is blocke
   const blocked=createHarness({values:app.values,writeClipboard:async()=>{throw new Error('NotAllowedError')}});await blocked.click('share');
   assert.equal(blocked.$('share-text').hidden,false);assert.equal(blocked.$('share-text').value,copied);assert.equal(blocked.$('share-text').selected,true);
 });
-test('the shelf lists robots and unopened bottles, and celebrates a full crew',async()=>{
+test('the shelf lists robots, today’s bottle and missed days, and celebrates a full crew',async()=>{
   const values=met(),days={};for(const key of D.weekKeys(0))days[key]={route:'',nudges:0,first:{route:route(key),nudges:0,on:key},best:route(key)};
   values.set('botle:v2',JSON.stringify({met:true,days}));
   const app=createHarness({values,now:'2027-01-05T09:00:00Z'});app.click('shelf-button');assert.equal(app.$('shelf').open,true);
   const cards=app.document.querySelectorAll('.crew-card');assert.equal(cards.length,2);assert(cards[1].classList.contains('complete'));assert.match(cards[1].textContent,/whole crew/);
   app.document.querySelector(`[data-shelf="${TODAY}"]`).dispatch('click');assert(cards[1].textContent.includes(R.robot(TODAY).line));
-  app.document.querySelector('[data-shelf="2027-01-04"]').dispatch('click');assert.match(cards[0].textContent,/Open this bottle/);
+  assert.match(cards[0].textContent,/missed/);assert.equal(app.document.querySelector('[data-shelf="2027-01-04"]'),null);
+  app.document.querySelector('[data-shelf="2027-01-05"]').dispatch('click');assert.match(cards[0].textContent,/Open today’s bottle/);
+  // Weeks with nobody in them are left out, so a long absence is not a wall of misses.
+  const later=createHarness({values,now:'2027-03-03T09:00:00Z'});later.click('shelf-button');assert.equal(later.document.querySelectorAll('.crew-card').length,2);
 });
 test('reduced motion still plays to the end',async()=>{
   const app=createHarness({values:met(),reducedMotion:true});await app.play(route(TODAY));await app.advance(1000);assert.equal(app.text('robot-name'),R.robot(TODAY).name);

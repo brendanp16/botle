@@ -9,15 +9,15 @@
   <meta name="description" content="Every day a bottle washes up with a little robot inside, shaken to pieces. Tilt the bottle, put it back together, and meet it.">
   <title>botle</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <script src="engine.js" defer></script>
-  <script src="bottles.js" defer></script>
-  <script src="daily.js" defer></script>
-  <script src="crews.js" defer></script>
-  <script src="robots.js" defer></script>
-  <script src="session.js" defer></script>
-  <script src="sound.js" defer></script>
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=2cf9842c">
+  <script src="engine.js?v=2cf9842c" defer></script>
+  <script src="bottles.js?v=2cf9842c" defer></script>
+  <script src="daily.js?v=2cf9842c" defer></script>
+  <script src="crews.js?v=2cf9842c" defer></script>
+  <script src="robots.js?v=2cf9842c" defer></script>
+  <script src="session.js?v=2cf9842c" defer></script>
+  <script src="sound.js?v=2cf9842c" defer></script>
+  <script src="app.js?v=2cf9842c" defer></script>
 </head>
 <body data-view="play" data-sea="0">
   <div class="sea" aria-hidden="true"></div>
@@ -59,11 +59,10 @@
       <h2 id="robot-name" tabindex="-1"></h2>
       <p id="robot-job"></p>
       <blockquote id="robot-line"></blockquote>
-      <div id="result"><p id="feeling"></p><p id="rhythm" aria-hidden="true"></p></div>
+      <p id="result"></p>
       <div class="actions"><button type="button" id="share" class="big">Share</button><button type="button" id="again" class="big second"></button><button type="button" id="onward" class="big" hidden></button></div>
       <textarea id="share-text" readonly hidden rows="5" aria-label="Your result, ready to copy"></textarea>
-      <div id="tomorrow" hidden><span id="tomorrow-bottle" aria-hidden="true"></span><div><p id="handoff"></p><p id="tomorrow-who"></p></div></div>
-      <p id="countdown"></p>
+      <div id="tomorrow" hidden><span id="tomorrow-bottle" aria-hidden="true"></span><p id="countdown"></p></div>
     </section>
   </main>
   <p id="announce" class="unseen" role="status" aria-live="polite"></p>
@@ -76,7 +75,7 @@
       <li><span id="help-wake" class="picture"></span><p><b>Head, body, legs: awake.</b> Fewer tilts makes a gentler trip.</p></li>
     </ol>
     <p>Swipe, use the arrows, or press the arrow keys. <kbd>Z</kbd> goes back, <kbd>R</kbd> starts over, <kbd>N</kbd> nudges. You cannot get stuck: every position can still be finished.</p>
-    <p>A new robot arrives at midnight UTC, the same one for everybody. Monday is easy. Sunday is not. Progress is kept in this browser.</p>
+    <p>One bottle a day, and only on its day. The next one arrives at midnight, your time, and everyone gets the same robot for the same date. Monday is easy. Sunday is not. Progress is kept in this browser.</p>
     <div class="actions"><button type="button" class="big" data-close>Got it</button><button type="button" id="practice" class="big second">Practice bottle</button></div>
   </dialog>
   <dialog id="shelf" aria-labelledby="shelf-title">

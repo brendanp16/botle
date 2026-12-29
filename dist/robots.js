@@ -15,12 +15,11 @@
     const paints=D.shuffled(PAINT.length,crewRandom),tops=D.shuffled(TOPS.length,crewRandom),crewIndex=D.mod(week,C.CREWS.length),crew=C.CREWS[crewIndex],[job,line]=crew[day+1].split('|');
     return{
       key,number:index+1,name:C.NAMES[D.mod(index*47,C.NAMES.length)],job,line,crew:crew[0],sea:D.mod(crewIndex,7),
-      handoff:C.HANDOFFS[D.mod(index*5,C.HANDOFFS.length)],
       look:{paint:paints[day],top:TOPS[tops[day]],head:pick(HEADS,random),eyes:pick(EYES,random),body:pick(BODIES,random),badge:pick(BADGES,random),legs:pick(LEGS,random)},
       tune:Array.from({length:5},(_,i)=>i===4?SCALE[5]:pick(SCALE,random))
     };
   }
-  const botle={key:'botle',number:0,name:'Botle',job:'first of the bottled',line:'There I am. Thank you. I had been upside down since spring.',crew:'',sea:0,handoff:'',look:{paint:3,top:'antenna',head:'box',eyes:'round',body:'barrel',badge:'heart',legs:'wheels'},tune:[0,4,7,9,12]};
+  const botle={key:'botle',number:0,name:'Botle',job:'first of the bottled',line:'There I am. Thank you. I had been upside down since spring.',crew:'',sea:0,look:{paint:3,top:'antenna',head:'box',eyes:'round',body:'barrel',badge:'heart',legs:'wheels'},tune:[0,4,7,9,12]};
 
   const line=(d,width=5,color=INK,extra='')=>`<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
   const shape=(d,fill,width=5)=>`<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${width}" stroke-linejoin="round"/>`;

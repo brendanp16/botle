@@ -9,6 +9,10 @@
   const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   const store=S.createStore(()=>localStorage),sound=BotleSound.createSound();
   let today=D.dayKey(),key=today,robot,session,view='play';
+  // Moves to the player's current date. True when that changed anything.
+  function newDay(){const now=D.dayKey();if(now===today)return false;today=now;return true}
+  // Today's is the only bottle that opens. Any robot already awake can be visited.
+  const isAwake=day=>Boolean(store.read().days[day]?.first);
   const plural=(n,word)=>`${n} ${word}${n===1?'':'s'}`;
   const longDate=(day,options)=>new Intl.DateTimeFormat('en',{timeZone:'UTC',...options}).format(new Date(`${day}T12:00:00Z`));
 
@@ -260,7 +264,7 @@
     await pause(520);if(id!==meeting)return;
     sound.cork();$('bottle').classList.add('popped');
     await pause(620);if(id!==meeting)return;
-    busy=false;sound.tune(robot.tune);
+    busy=false;newDay();sound.tune(robot.tune);
     if(view==='practice')store.set({met:true});
     showAwake({arriving:true,firstWake});$('robot-name').focus({preventScroll:true});
     window.scrollTo?.(0,0);
@@ -269,29 +273,24 @@
     const practice=view==='practice'||view==='practised',day=session.day;
     view=practice?'practised':'done';document.body.dataset.view=view;
     $('bottle').hidden=$('talk').hidden=true;$('stand').hidden=$('card').hidden=false;$('share-text').hidden=true;$('share').textContent='Share';
-    const tilts=practice?session.tilts:arriving?session.tilts:day.best.length,felt=S.feeling(tilts,session.par);
-    $('stand').innerHTML=`<button type="button" class="${arriving?'arrive hello':'breathing'}${felt.mood==='dizzy'&&!practice?' woozy':''}" aria-label="${robot.name}. Say hello">${R.standing(robot.look,practice?'happy':felt.mood)}</button>`;
+    const tilts=practice?session.tilts:arriving?session.tilts:day.best.length,mood=practice?'happy':S.feeling(tilts,session.par);
+    $('stand').innerHTML=`<button type="button" class="${arriving?'arrive hello':'breathing'}${mood==='dizzy'?' woozy':''}" aria-label="${robot.name}. Say hello">${R.standing(robot.look,mood)}</button>`;
     const bot=$('stand').querySelector('button');bot.addEventListener('click',()=>{sound.chirp(robot.tune);bounce(bot)});
     if(arriving)setTimeout(()=>{bot.classList.remove('arrive','hello');bot.classList.add('breathing')},2100);
-    $('tilts').textContent='';$('restart').hidden=$('skip').hidden=true;
-    $('robot-name').textContent=robot.name;$('robot-job').textContent=robot.job;$('robot-line').textContent=robot.line;
-    $('result').hidden=$('share').hidden=$('again').hidden=practice;$('onward').hidden=true;$('tomorrow').hidden=true;$('countdown').textContent='';
+    $('tilts').textContent=!practice&&key===today?'Done for today':'';$('restart').hidden=$('skip').hidden=true;
+    $('robot-name').textContent=robot.name;$('robot-job').hidden=!practice;$('robot-line').textContent=robot.line;
+    $('result').hidden=$('share').hidden=practice;$('again').hidden=practice||key!==today;$('onward').hidden=true;$('tomorrow').hidden=true;$('countdown').textContent='';
     if(practice){
-      $('robot-place').hidden=false;$('robot-place').textContent='That is the whole game';$('robot-job').textContent='A new robot washes up every day, in pieces. Everyone gets the same one.';
+      $('robot-place').hidden=false;$('robot-place').textContent='That is the whole game';$('robot-job').textContent='One robot washes up each day, in pieces. Everyone gets the same one.';
       onward('Open today’s bottle',()=>open(today,{focus:true}));return;
     }
     const save_=store.read(),keys=D.weekKeys(D.weekIndex(key)),awake=keys.filter(k=>save_.days[k]?.first).length;
     $('robot-place').hidden=awake<7;$('robot-place').textContent=`${robot.crew}: that is all seven!`;
-    const first=day.first.route.length,better=day.best.length<first,replay=arriving&&tilts>day.best.length;
-    $('feeling').innerHTML=`<b>${felt.name}.</b> ${plural(tilts,'tilt')}, ${felt.note}.${replay?` Your best is still ${day.best.length}.`:better?` First time: ${first}.`:''}${day.first.nudges?` ${plural(day.first.nudges,'nudge')}.`:''}`;
-    $('rhythm').textContent=S.rhythm(session.bottle,arriving?day.route||day.best:day.best);
-    $('again').textContent=day.best.length>session.par?'Try a gentler trip':'Tilt it again';
+    const best=day.best.length;
+    $('result').textContent=`${plural(tilts,'tilt')} · ${tilts===session.par?'the shortest!':tilts>best?`your best ${best}`:`shortest ${session.par}`}`;
+    $('again').textContent='Try again';
     if(key===today){
-      const next=R.robot(D.keyAt(D.dayIndex(today)+1));$('tomorrow').hidden=false;$('tomorrow-bottle').innerHTML=bottleIcon('wrapped');
-      $('handoff').textContent=`“${robot.handoff.replaceAll('{name}',next.name)}”`;
-      $('tomorrow-who').textContent=`Tomorrow: ${next.name}, ${next.job}${next.crew===robot.crew?'':`, first of ${next.crew}`}`;
-      const missed=keys.find(k=>k<today&&k>=D.FIRST&&!save_.days[k]?.first);
-      if(missed)onward(`Open ${DAYS[D.weekday(missed)]}’s bottle`,()=>open(missed,{focus:true}),true);
+      $('tomorrow').hidden=false;$('tomorrow-bottle').innerHTML=bottleIcon('wrapped');
     }else if(!save_.days[today]?.first)onward('Open today’s bottle',()=>open(today,{focus:true}));
     else onward(`Back to ${R.robot(today).name}`,()=>open(today,{focus:true}),true);
     drawWeek();clock();
@@ -310,15 +309,18 @@
     $('skip').hidden=next!=='practice';$('nudge').hidden=next==='practice';$('restart').hidden=next==='practice';
     scene(session.bottle,robot.number>0?robot.number:0,D.rng(D.seedOf(`sand:${robot.key}`)));refresh();wake();setMood('calm');lookForParts();
   }
+  const titleOf=day=>`${day===today?'Today':DAYS[D.weekday(day)]}, ${longDate(day,{day:'numeric',month:'long'})}`;
+  function showAddress(){try{history.replaceState(null,'',key===today?location.pathname+location.search:`#${key}`)}catch{}}
   function open(day,{focus=false,again=false}={}){
-    key=day;robot=R.robot(key);const saved=store.read().days[key];
+    newDay();
+    key=day===today||isAwake(day)?day:today;robot=R.robot(key);const saved=store.read().days[key];
     begin(D.bottleCode(key),saved);
-    if(saved?.first&&!session.day.first)store.forget(key);
+    if(saved?.first&&!session.day.first){store.forget(key);if(key!==today){open(today,{focus});return}}
     paintSea(robot.sea);
-    $('bottle-title').textContent=`${key===today?'Today':DAYS[D.weekday(key)]}, ${longDate(key,{day:'numeric',month:'long'})}`;
-    try{history.replaceState(null,'',key===today?location.pathname+location.search:`#${key}`)}catch{}
+    $('bottle-title').textContent=titleOf(key);
+    showAddress();
     $('crew').hidden=false;
-    if(session.day.first&&!again)showAwake();
+    if(session.day.first&&!(again&&key===today))showAwake();
     else{
       if(again||session.whole)session.restart();
       showPlay('play');drawWeek();
@@ -333,18 +335,24 @@
   }
 
   /* ---------- The week and the shelf ---------- */
-  function bottleIcon(kind,number=''){
-    const tint={shut:'#cfeeea',today:'#ffc53d',wrapped:'#d9b98a'}[kind];
+  function bottleIcon(kind){
+    if(kind==='missed')return'<svg class="drifted" viewBox="0 0 44 30" aria-hidden="true" focusable="false"><path d="M5 11q8.500-9 17 0t17 0M5 24q8.500-9 17 0t17 0" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"/></svg>';
+    const tint={today:'#ffc53d',wrapped:'#d9b98a'}[kind];
     return `<svg viewBox="0 0 44 60" aria-hidden="true" focusable="false"><path d="M16 9v8c0 6-11 5-11 16v17q0 7 7 7h20q7 0 7-7V33c0-11-11-10-11-16V9Z" fill="${tint}" stroke="${INK}" stroke-width="3.500" stroke-linejoin="round"/><rect x="15" y="3" width="14" height="10" rx="2" fill="#c98f55" stroke="${INK}" stroke-width="3"/>${kind==='wrapped'?`<path d="M6 40h32M22 20v36" stroke="#a9794a" stroke-width="3"/><path d="M22 40c-9-9-12 1 0 0 12 1 9-9 0 0Z" fill="#e9533c" stroke="${INK}" stroke-width="2"/>`:`<path d="M12 48l5-7 5 4 6-8 5 6" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`}</svg>`;
   }
-  // What a day looks like from here: awake, shut (openable), or not here yet.
-  const status=(day,days)=>days[day]?.first?'awake':day>today?'later':day<D.FIRST&&day!==today?'before':'shut';
+  // How each day looks from here. Only `awake` and `today` can be pressed. `open` is a
+  // bottle still being finished after the date changed.
+  const status=(day,days)=>days[day]?.first?'awake':day===today?'today':day===key&&view==='play'?'open':day>today?'later':day<D.FIRST?'before':'missed';
+  const CAPTION={today:'today’s bottle',open:'the bottle you are finishing',missed:'missed',later:'not here yet',before:'before the first bottle'};
+  const ICON={today:'today',open:'today',missed:'missed',later:'wrapped',before:'wrapped'};
   function drawWeek(){
     const {days}=store.read(),week=D.weekKeys(D.weekIndex(key)),awake=week.filter(k=>days[k]?.first).length,held=document.activeElement?.dataset?.day;
     $('crew-name').textContent=robot.crew;$('crew-count').textContent=`${awake} of 7 awake`;
     $('week').innerHTML=week.map((day,i)=>{
-      const state=status(day,days),who=R.robot(day),name=DAYS[i],label=state==='awake'?`${name}: ${who.name}, awake`:state==='shut'?`${name}: ${day===today?'today’s bottle':'a bottle you have not opened'}`:state==='later'?`${name}: not here yet`:`${name}: before the first bottle`;
-      return `<li><button type="button" data-day="${day}" aria-label="${label}"${state==='later'||state==='before'?' disabled':''}${day===key?' aria-current="true"':''} class="${day===today&&state==='shut'?'is-today':''}">${state==='awake'?R.portrait(who.look,'calm'):bottleIcon(state==='shut'?(day===today?'today':'shut'):'wrapped')}<span>${name.slice(0,2)}</span></button></li>`;
+      const state=status(day,days),who=R.robot(day),name=DAYS[i],here=day===key?' aria-current="true"':'';
+      const inside=`${state==='awake'?R.portrait(who.look,'calm'):bottleIcon(ICON[state])}${state==='missed'?'<em>missed</em>':''}<span>${name.slice(0,2)}</span>`;
+      if(state==='awake'||state==='today')return `<li><button type="button" data-day="${day}" class="slot is-${state}" aria-label="${name}: ${state==='awake'?`${who.name}, awake`:CAPTION.today}"${here}>${inside}</button></li>`;
+      return `<li><span role="img" class="slot is-${state}" aria-label="${name}: ${CAPTION[state]}"${here}>${inside}</span></li>`;
     }).join('');
     $('week').querySelectorAll('button').forEach(button=>{button.addEventListener('click',()=>{sound.tap();open(button.dataset.day)});if(button.dataset.day===held)button.focus()});
     $('shelf-count').textContent=S.stats(days,today).awake;
@@ -352,24 +360,27 @@
   let hostLine=0;
   function hostSays(){$('host-line').textContent=C.BOTLE_LINES[hostLine++%C.BOTLE_LINES.length]}
   function drawShelf(){
-    const {days}=store.read(),{awake,run}=S.stats(days,today),first=Math.min(D.weekIndex(today),D.weekIndex(D.FIRST)),found=Object.keys(days).filter(k=>days[k].first&&k<=today);
-    const oldest=Math.min(first,...found.map(D.weekIndex));
+    const {days}=store.read(),{awake,run}=S.stats(days,today),thisWeek=D.weekIndex(today);
+    // This week, and every week with somebody in it. Empty weeks are not worth pointing out.
+    const weeks=[...new Set([thisWeek,...Object.keys(days).filter(k=>days[k].first).map(D.weekIndex)])].sort((a,b)=>b-a);
     $('host').innerHTML=R.standing(R.botle.look,'happy');hostSays();
     $('shelf-stats').textContent=`${plural(awake,'robot')} awake.${run>1?` ${run} days in a row.`:''}`;
     let html='';
-    for(let week=D.weekIndex(today),shown=0;week>=oldest&&shown<60;week--,shown++){
+    for(const week of weeks){
       const keys=D.weekKeys(week),crew=R.robot(keys[0]).crew,count=keys.filter(k=>days[k]?.first).length;
       html+=`<section class="crew-card${count===7?' complete':''}" aria-label="${crew}"><h3>${crew}</h3><p>${longDate(keys[0],{day:'numeric',month:'short'})} to ${longDate(keys[6],{day:'numeric',month:'short'})} · ${count===7?'the whole crew!':`${count} of 7 awake`}</p><div class="crew-row">${keys.map((day,i)=>{
-        const state=status(day,days),who=R.robot(day);
-        return state==='awake'?`<button type="button" class="breathing" data-shelf="${day}" aria-label="${who.name}, ${who.job}">${R.standing(who.look,count===7?'happy':'calm')}<span class="who">${who.name}</span><span class="when">${DAYS[i].slice(0,2)}</span></button>`:`<button type="button" class="shut" data-shelf="${day}"${state==='shut'?` aria-label="${DAYS[i]}: unopened bottle"`:` disabled aria-label="${DAYS[i]}: ${state==='later'?'not here yet':'before the first bottle'}"`}>${bottleIcon(state==='shut'?(day===today?'today':'shut'):'wrapped')}${DAYS[i].slice(0,2)}</button>`;
-      }).join('')}</div><div class="crew-talk" aria-live="polite">${count===7?'Seven for seven. They have asked for a group photo, and this is it.':'Tap anybody.'}</div></section>`;
+        const state=status(day,days),who=R.robot(day),short=DAYS[i].slice(0,2);
+        if(state==='awake')return `<button type="button" class="spot breathing" data-shelf="${day}" aria-label="${who.name}, ${who.job}">${R.standing(who.look,count===7?'happy':'calm')}<span class="who">${who.name}</span><span class="when">${short}</span></button>`;
+        if(state==='today')return `<button type="button" class="spot shut" data-shelf="${day}" aria-label="${DAYS[i]}: ${CAPTION.today}">${bottleIcon('today')}${short}</button>`;
+        return `<span role="img" class="spot shut" aria-label="${DAYS[i]}: ${CAPTION[state]}">${bottleIcon(ICON[state])}${state==='missed'?'<em>missed</em>':''}${short}</span>`;
+      }).join('')}</div><div class="crew-talk" aria-live="polite">${count===7?'Seven for seven. They have asked for a group photo, and this is it.':count?'Tap anybody.':'Nobody is up yet.'}</div></section>`;
     }
     $('shelf-crews').innerHTML=html;
     $('shelf-crews').querySelectorAll('[data-shelf]').forEach(button=>button.addEventListener('click',()=>{
       const day=button.dataset.shelf,who=R.robot(day),talk=button.closest('.crew-card').querySelector('.crew-talk'),entry=store.read().days[day];
       const go=text=>{const visit=document.createElement('button');visit.type='button';visit.textContent=text;visit.addEventListener('click',()=>{$('shelf').close();open(day,{focus:true})});talk.append(document.createElement('br'),visit)};
       if(entry?.first){talk.textContent=`${who.name}, ${who.job}: “${who.line}” ${plural(entry.best.length,'tilt')}.`;sound.chirp(who.tune);bounce(button);go(`Visit ${who.name}`)}
-      else{talk.textContent=`Somebody is still in this one.`;sound.tap();go('Open this bottle')}
+      else{talk.textContent=`Somebody is still in this one.`;sound.tap();go('Open today’s bottle')}
     }));
   }
 
@@ -390,16 +401,19 @@
     }
   }
   function clock(){
-    const now=D.dayKey();
-    if(now!==today){
-      const wasToday=key===today;today=now;
-      // Never take a half-solved bottle out of someone's hands.
-      if(view==='done'&&wasToday){open(today);return}
-      if(view!=='practice'&&view!=='practised'){drawWeek();if(wasToday)$('bottle-title').textContent=`${DAYS[D.weekday(key)]}, ${longDate(key,{day:'numeric',month:'long'})}`}
+    const before=today;
+    if(newDay()){
+      if(view==='done'){if(key===before)open(today);else showAwake();return}
+      if(view==='play'&&!session.whole){
+        // Never take a half-solved bottle out of someone's hands. An untouched one can go.
+        if(!session.tilts){open(today);return}
+        drawWeek();$('bottle-title').textContent=titleOf(key);
+        const text='The date has changed. We can still finish this one.';say(text);announce(text);
+      }
     }
     if(view==='done'&&key===today){
-      const minutes=Math.ceil((Date.parse(D.keyAt(D.dayIndex(today)+1))-Date.now())/60000);
-      $('countdown').textContent=`Washing up in ${Math.floor(minutes/60)}h ${String(minutes%60).padStart(2,'0')}m`;
+      const minutes=Math.ceil(D.untilTomorrow()/60000);
+      $('countdown').textContent=`${R.robot(D.keyAt(D.dayIndex(today)+1)).name} arrives in ${Math.floor(minutes/60)}h ${String(minutes%60).padStart(2,'0')}m`;
     }
   }
 
@@ -457,8 +471,9 @@
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)clock()});
   // Another tab may have woken someone.
   window.addEventListener('storage',()=>{if(view==='play'||view==='done')drawWeek()});
-  const asked=()=>{const day=location.hash.slice(1);return D.isKey(day)&&day<=today&&day>=D.FIRST?day:null};
-  window.addEventListener('hashchange',()=>{const day=asked();if(day&&day!==key)open(day)});
+  // A link can lead to a robot you have met. Anything else leads to today.
+  const asked=()=>{const day=location.hash.slice(1);return D.isKey(day)&&isAwake(day)?day:today};
+  window.addEventListener('hashchange',()=>{clock();const day=asked();if(day===key)showAddress();else open(day)});
 
   /* ---------- Begin ---------- */
   const mini=(content,view='0 0 200 200')=>`<svg viewBox="${view}" aria-hidden="true">${content}</svg>`,look=R.botle.look,at=(x,y,art,scale=1)=>`<g transform="translate(${x} ${y}) scale(${scale})">${art}</g>`;
@@ -467,6 +482,6 @@
   $('help-snap').innerHTML=mini(at(52,0,R.part('head',look,'happy'))+at(52,100,R.part('body',look))+`<path d="M22 72 6 60M20 100H0M22 128 6 140M182 72l16-12M184 100h20M182 128l16 12" stroke="#e9533c" stroke-width="9" stroke-linecap="round"/>`);
   $('rule-picture').innerHTML=$('help-wake').innerHTML=R.standing(look,'happy');
   const saved=store.read();drawSound(saved.sound);
-  if(saved.met||Object.keys(saved.days).length)open(asked()??today);else{open(today);practise()}
+  if(saved.met||Object.keys(saved.days).length)open(asked());else{open(today);practise()}
   drawWeek();clock();setInterval(clock,15000);setTimeout(blink,2000);
 })();

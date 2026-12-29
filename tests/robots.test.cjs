@@ -6,7 +6,6 @@ test('dates map to bottles, weekdays and weeks, before and after the first one',
   assert.equal(D.keyAt(D.dayIndex('2028-02-29')),'2028-02-29');
   assert.deepEqual(D.weekKeys(D.weekIndex('2027-01-01')),['2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03']);
   for(const early of ['2026-12-27','2020-02-29'])assert.doesNotThrow(()=>{D.bottleCode(early);R.robot(early)});
-  assert.equal(D.dayKey(new Date('2026-12-29T23:59:59Z')),'2026-12-29');
   for(const bad of ['2026-02-30','__proto__','2026-1-1',null,7,''])assert.equal(D.isKey(bad),false);
 });
 test('mirroring twice gives the same bottle back',()=>{
@@ -14,7 +13,7 @@ test('mirroring twice gives the same bottle back',()=>{
 });
 test('four hundred days of robots: same for everyone, no repeated look, complete crews',()=>{
   const looks=new Set();
-  for(let i=0;i<400;i++){const key=D.keyAt(i),robot=R.robot(key);assert.deepEqual(robot,R.robot(key));looks.add(JSON.stringify(robot.look));assert(robot.name&&robot.job&&robot.line&&robot.handoff.includes('{name}'))}
+  for(let i=0;i<400;i++){const key=D.keyAt(i),robot=R.robot(key);assert.deepEqual(robot,R.robot(key));looks.add(JSON.stringify(robot.look));assert(robot.name&&robot.job&&robot.line)}
   assert(looks.size===400,`${400-looks.size} repeated looks`);
   for(let week=0;week<57;week++){
     const crew=D.weekKeys(week).map(R.robot);

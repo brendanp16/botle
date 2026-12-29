@@ -61,7 +61,7 @@ test('sharing shows the rhythm and result, never the directions',()=>{
   const marks=S.rhythm(bottle,best).replace(/\n/g,'');assert.equal([...marks].length,best.length);assert(marks.endsWith('💡'));assert.equal([...marks].filter(m=>m==='🔩').length,1);
   const clean=S.createSession(code,undefined,DAY);play(clean,best);assert.match(S.shareText(R.robot(DAY),clean),/the shortest there is$/);
 });
-test('feelings follow the extra tilts',()=>{assert.deepEqual([6,9,15,16].map(t=>S.feeling(t,6).name),['Flawless','Gentle','Bumpy','Seasick'])});
+test('feelings follow the extra tilts',()=>{assert.deepEqual([6,9,15,16].map(t=>S.feeling(t,6)),['happy','happy','calm','dizzy'])});
 test('days in a row count only robots woken on their own day; the total never drops',()=>{
   const woke=on=>({route:'',nudges:0,first:{route:'LR',nudges:0,on},best:'LR'}),days={'2026-12-28':woke('2026-12-28'),'2026-12-29':woke('2026-12-29'),'2026-12-30':woke('2026-12-31'),'2026-12-31':woke('2026-12-31')};
   assert.deepEqual(S.stats(days,'2026-12-31'),{awake:4,run:1});assert.deepEqual(S.stats(days,'2027-01-01'),{awake:4,run:1});assert.deepEqual(S.stats(days,'2027-01-09'),{awake:4,run:0});
