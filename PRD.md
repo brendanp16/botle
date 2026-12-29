@@ -71,10 +71,12 @@ A board is accepted only if a full search of its reachable positions shows that:
 
 - it is solvable, and its shortest route is within the weekday's band;
 - every reachable position can still be finished;
-- the two snaps happen on different tilts, not on the first one;
+- on its shortest route the two snaps happen on different tilts, and not on the first one;
 - all open cells are connected.
 
 Among accepted boards the search prefers few alternative shortest routes, and a target amount of "wander" (the median number of random tilts needed), so bottles are neither trivial nor needles in haystacks.
+
+As a check on how that feels, `tools/rate-bottles.cjs` plays the whole bank as someone who looks two tilts ahead and takes any join they see. Typical (median) results climb steadily: roughly 5 to 7 tilts on Monday, 16 to 19 on Tuesday, 25 to 43 from Wednesday to Saturday, and 60 on Sunday. That is a simulation and not data from real players.
 
 | Day | Board | Pieces | Shortest route |
 | --- | --- | --- | --- |
@@ -105,11 +107,11 @@ Share text shows the rhythm of the solve and not the directions:
 
 ```
 botle 2 · Pim, night baker
-⚪⚪⚪🔩⚪⚪💡
+🌊🌊🌊🔩🌊🌊💡
 7 tilts · shortest is 6
 ```
 
-⚪ is a tilt, 🔩 a tilt that joined something, 💡 the one that woke it.
+🌊 is a tilt, 🔩 a tilt that joined something, 💡 the one that woke it.
 
 ## Reasons to come back
 
