@@ -59,10 +59,12 @@
     if(look.eyes==='goggles')back=line('M14 53h72',7)+disc(34,53,16,p[1],4)+disc(66,53,16,p[1],4);
     return back+EYE_AT[look.eyes].map(at=>eye(at,look.eyes,mood)).join('')+(mood==='wide'?`<ellipse cx="50" cy="78" rx="5.5" ry="6.5" fill="${ink}"/>`:line(MOUTH[mood]??MOUTH.calm,4.5,ink));
   }
-  const plug=y=>box(41,y,18,12,3,BRASS,4),socket=box(37,1,26,10,4,'#8fa1b8',4);
+  // Necks have one brass peg and hips have two steel ones, so a head sitting on legs
+  // plainly does not fit.
+  const STEEL='#dfe8f0',neckPeg=box(41,87,18,12,3,BRASS,4),neckHole=box(37,1,26,10,4,BRASS,4),hipPegs=box(27,86,12,13,3,STEEL,4)+box(61,86,12,13,3,STEEL,4),hipHoles=box(22,1,22,11,4,STEEL,4)+box(56,1,22,11,4,STEEL,4);
   function head(look,mood){
     const p=PAINT[look.paint];
-    return plug(87)+TOP[look.top](p)+shape(HEAD[look.head],p[0])+(look.head==='tv'?box(20,32,60,52,12,p[1],4):'')+shine(look.head==='nut'?'M31 32h12':'M27 32h15')+`<g class="face">${face(look,mood)}</g>`;
+    return neckPeg+TOP[look.top](p)+shape(HEAD[look.head],p[0])+(look.head==='tv'?box(20,32,60,52,12,p[1],4):'')+shine(look.head==='nut'?'M31 32h12':'M27 32h15')+`<g class="face">${face(look,mood)}</g>`;
   }
   const BODY={barrel:'M26 9h48q12 0 14 14 3 27 0 54-2 14-14 14H26q-12 0-14-14-3-27 0-54 2-14 14-14Z',box:'M24 9h52q10 0 10 10v62q0 10-10 10H24q-10 0-10-10V19q0-10 10-10Z',pear:'M36 9h28q9 0 12 10l11 44q5 28-19 28H32Q8 91 13 63l11-44q3-10 12-10Z',bell:'M32 9h36q10 0 11 12l5 46q1 8 5 14 4 10-7 10H18q-11 0-7-10 4-6 5-14l5-46Q22 9 32 9Z',drum:'M20 9h60q7 0 7 7v68q0 7-7 7H20q-7 0-7-7V16q0-7 7-7Z'};
   const BADGE={
@@ -78,7 +80,7 @@
   function body(look){
     const p=PAINT[look.paint],arm=(x,flip)=>`<g class="arm ${flip?'arm-right':'arm-left'}">${box(x,30,12,34,6,p[1],4)}${disc(x+6,66,7,BRASS,4)}</g>`;
     const belly=look.badge==='grille'||look.badge==='buttons'||look.badge==='keyhole'?box(28,25,44,56,14,p[1],4):'';
-    return plug(86)+arm(2,false)+arm(86,true)+shape(BODY[look.body],p[0])+(look.body==='drum'?line('M16 21h68M16 80h68',5,p[1]):'')+socket+belly+BADGE[look.badge](p)+shine('M24 20v12');
+    return hipPegs+arm(2,false)+arm(86,true)+shape(BODY[look.body],p[0])+(look.body==='drum'?line('M16 21h68M16 80h68',5,p[1]):'')+neckHole+belly+BADGE[look.badge](p)+shine('M24 20v12');
   }
   const LEG={
     wheels:p=>line('M30 34v24M70 34v24',8)+disc(29,72,19,INK)+disc(71,72,19,INK)+disc(29,72,10,p[2],0)+disc(71,72,10,p[2],0)+disc(29,72,3,INK,0)+disc(71,72,3,INK,0),
@@ -88,7 +90,7 @@
     tripod:p=>line('M50 34v40M40 34 18 78M60 34l22 44',7)+disc(17,83,9,p[2])+disc(50,83,9,p[2])+disc(83,83,9,p[2]),
     unicycle:p=>line('M38 34v34M62 34v34',7)+disc(50,68,25,INK)+disc(50,68,15,p[2],0)+line('M50 55v26M37 68h26',3)+disc(50,68,4,INK,0)
   };
-  const legs=look=>{const p=PAINT[look.paint];return LEG[look.legs](p)+box(17,8,66,26,11,p[0])+socket+shine('M28 17h9')};
+  const legs=look=>{const p=PAINT[look.paint];return LEG[look.legs](p)+box(17,8,66,26,11,p[0])+hipHoles+shine('M28 20h9')};
   const crab=`<g class="crab">${line('M22 66 10 74M24 76l-9 11M78 66l12 8M76 76l9 11',6)}${shape('M19 40C6 42 3 24 13 18q1 8 8 8 6-2 5-9c10 6 7 22-3 24Z','#e2683c')}${shape('M81 40c13 2 16-16 6-22q-1 8-8 8-6-2-5-9c-10 6-7 22 3 24Z','#e2683c')}${line('M40 44V30M60 44V30',5)}${shape('M50 40c24 0 33 14 33 26S68 86 50 86 17 78 17 66s9-26 33-26Z','#f08150')}${disc(40,28,8,'#fff',4)}${disc(60,28,8,'#fff',4)}<g class="pupil" data-reach="3">${disc(40,28,3.5,INK,0)}${disc(60,28,3.5,INK,0)}</g>${line('M43 68q7 5 14 0',4)}</g>`;
   const part=(kind,look,mood)=>kind==='head'?head(look,mood):kind==='body'?body(look):kind==='legs'?legs(look):crab;
   // A whole robot standing up. Drawn legs first so each part overlaps the one below.

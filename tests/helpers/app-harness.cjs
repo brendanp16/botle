@@ -59,7 +59,7 @@ function createHarness(options={}){
     matchMedia:query=>({matches:query.includes('reduced-motion')&&(options.reducedMotion??false)}),
     getComputedStyle:()=>({getPropertyValue:()=>'#0b5e66'}),
     setTimeout(fn,delay=0){const id=++timerId;timers.set(id,{at:now+delay,fn});return id},clearTimeout:id=>timers.delete(id),
-    requestAnimationFrame(fn){const id=++timerId;timers.set(id,{at:now+16,fn:()=>fn(now)});return id},
+    requestAnimationFrame(fn){if(options.noFrames)return 1;const id=++timerId;timers.set(id,{at:now+16,fn:()=>fn(now)});return id},
     setInterval(fn){intervals.push(fn);return intervals.length},
     window:{addEventListener:(...args)=>windowEvents.addEventListener(...args),scrollTo(){}}
   };

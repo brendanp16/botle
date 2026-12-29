@@ -72,7 +72,8 @@ A board is accepted only if a full search of its reachable positions shows that:
 - it is solvable, and its shortest route is within the weekday's band;
 - every reachable position can still be finished;
 - on its shortest route the two snaps happen on different tilts, and not on the first one;
-- all open cells are connected.
+- all open cells are connected;
+- the head does not start directly on top of the legs, which looks joined but is not.
 
 Among accepted boards the search prefers few alternative shortest routes, and a target amount of "wander" (the median number of random tilts needed), so bottles are neither trivial nor needles in haystacks.
 
@@ -130,7 +131,7 @@ botle 2 · Pim, night baker
 
 ## Accessibility
 
-Swipe, mouse drag, four on-screen tilt buttons, arrow keys or WASD. Backspace or Z goes back, R starts over, N nudges. The bottle has a text description, and each tilt is announced with positions and snaps. Parts differ by shape, not colour. Focus is always visible.
+Swipe, mouse drag, four on-screen tilt buttons, arrow keys or WASD. Backspace or Z goes back, R starts over, N nudges. The bottle has a text description, and each tilt is announced with positions and snaps. Parts differ by shape, not colour, and so do the connectors: one brass peg at the neck, two steel ones at the hips. Focus is always visible.
 
 ## Scope
 
@@ -146,14 +147,24 @@ Left out, on purpose:
 
 ## Acceptance criteria
 
-- [ ] `npm run check` passes.
-- [ ] For all 784 dates in the cycle: the bottle is deterministic, solvable, within its weekday band, and never strands the player from any reachable position.
-- [ ] Robots do not repeat a look within 365 consecutive days; each crew has seven different names, colour schemes and toppers.
-- [ ] The robot named as tomorrow's is the one that arrives tomorrow.
-- [ ] A new visitor sees the practice bottle, can finish or skip it, and reaches today's bottle.
-- [ ] At 375 × 667 the bottle and its controls fit without scrolling, and nothing scrolls sideways at 375px or desktop.
-- [ ] Today's bottle can be completed by swipe, by button and by keyboard alone.
-- [ ] Finishing shows the robot, result, share text and tomorrow; a reload keeps them.
-- [ ] An unfinished route survives a reload. With localStorage blocked the game still plays. Old `daily-bot:*` data and malformed saves do no harm.
-- [ ] No console errors, no external requests, no inline script or style attributes; the page and header CSP agree.
-- [ ] With reduced motion set, there is no lean, bob or bounce.
+Checked by `npm run check`, in a real browser, or both. Not checked: real phones, Safari and Firefox, and screen readers with a person listening.
+
+- [x] `npm run check` passes.
+- [x] For all 784 dates in the cycle: the bottle is deterministic, solvable, within its weekday band, and never strands the player from any reachable position.
+- [x] Robots do not repeat a look within 365 consecutive days; each crew has seven different names, colour schemes and toppers.
+- [x] The robot named as tomorrow's is the one that arrives tomorrow.
+- [x] A new visitor sees the practice bottle, can finish or skip it, and reaches today's bottle.
+- [x] At 375 × 667 the bottle and its controls fit without scrolling, and nothing scrolls sideways at 375px or desktop.
+- [x] Today's bottle can be completed by swipe, by button and by keyboard alone.
+- [x] Finishing shows the robot, result, share text and tomorrow; a reload keeps them.
+- [x] An unfinished route survives a reload. With localStorage blocked the game still plays. Old `daily-bot:*` data and malformed saves do no harm.
+- [x] No console errors, no external requests, no inline script or style attributes; the page and header CSP agree.
+- [x] With reduced motion set, there is no lean, bob or bounce.
+
+## Changed while building
+
+- The bottle's limpets first looked like googly eyes, which made rocks look alive. Redrawn.
+- **Start over** moved up beside the tilt count so that everything fits at 375 x 667 without scrolling.
+- Neck and hip connectors were identical, so a head resting on legs looked finished. They now differ.
+- The share marks went from plain circles to waves, which read better on light and dark backgrounds.
+- The search first chased the most confusing boards it could find. It now aims for a target per weekday.

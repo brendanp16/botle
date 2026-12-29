@@ -131,7 +131,13 @@
         if(cells>.01)list.push({index,from:{x:part.x,y:part.y},to:target,cells,duration:reduced()?70:duration??112*Math.sqrt(cells),land:land&&(part=>land(part,index,Math.round(cells)))});
       });
       if(!list.length){done();return}
-      moves={list,fall,done,start:0};wake();
+      const mine=moves={list,fall,done,start:0};wake();
+      // Browsers can stop drawing frames for a covered window. Finish the move anyway.
+      setTimeout(()=>{
+        if(moves!==mine)return;
+        moves=null;for(const move of list){const part=parts[move.index];part.x=move.to.x;part.y=move.to.y;place(part)}
+        done();
+      },Math.max(...list.map(move=>move.duration))+900);
     });
   }
   function kick(part,axis,amount){if(reduced())return;part.axis=axis;part.speed+=amount}
@@ -355,7 +361,7 @@
       const keys=D.weekKeys(week),crew=R.robot(keys[0]).crew,count=keys.filter(k=>days[k]?.first).length;
       html+=`<section class="crew-card${count===7?' complete':''}" aria-label="${crew}"><h3>${crew}</h3><p>${longDate(keys[0],{day:'numeric',month:'short'})} to ${longDate(keys[6],{day:'numeric',month:'short'})} · ${count===7?'the whole crew!':`${count} of 7 awake`}</p><div class="crew-row">${keys.map((day,i)=>{
         const state=status(day,days),who=R.robot(day);
-        return state==='awake'?`<button type="button" class="breathing" data-shelf="${day}" aria-label="${who.name}, ${who.job}">${R.standing(who.look,count===7?'happy':'calm')}${who.name}</button>`:`<button type="button" class="shut" data-shelf="${day}"${state==='shut'?` aria-label="${DAYS[i]}: unopened bottle"`:` disabled aria-label="${DAYS[i]}: ${state==='later'?'not here yet':'before the first bottle'}"`}>${bottleIcon(state==='shut'?(day===today?'today':'shut'):'wrapped')}${DAYS[i].slice(0,2)}</button>`;
+        return state==='awake'?`<button type="button" class="breathing" data-shelf="${day}" aria-label="${who.name}, ${who.job}">${R.standing(who.look,count===7?'happy':'calm')}<span class="who">${who.name}</span><span class="when">${DAYS[i].slice(0,2)}</span></button>`:`<button type="button" class="shut" data-shelf="${day}"${state==='shut'?` aria-label="${DAYS[i]}: unopened bottle"`:` disabled aria-label="${DAYS[i]}: ${state==='later'?'not here yet':'before the first bottle'}"`}>${bottleIcon(state==='shut'?(day===today?'today':'shut'):'wrapped')}${DAYS[i].slice(0,2)}</button>`;
       }).join('')}</div><div class="crew-talk" aria-live="polite">${count===7?'Seven for seven. They have asked for a group photo, and this is it.':'Tap anybody.'}</div></section>`;
     }
     $('shelf-crews').innerHTML=html;

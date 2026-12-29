@@ -93,3 +93,7 @@ test('the shelf lists robots and unopened bottles, and celebrates a full crew',a
 test('reduced motion still plays to the end',async()=>{
   const app=createHarness({values:met(),reducedMotion:true});await app.play(route(TODAY));await app.advance(1000);assert.equal(app.text('robot-name'),R.robot(TODAY).name);
 });
+test('tilts still finish when the browser stops drawing frames',async()=>{
+  const app=createHarness({values:met(),noFrames:true});for(const way of route(TODAY)){app.key({L:'ArrowLeft',R:'ArrowRight',U:'ArrowUp',D:'ArrowDown'}[way]);await app.advance(1500)}
+  await app.advance(3000);assert.equal(app.text('robot-name'),R.robot(TODAY).name);
+});
