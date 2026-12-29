@@ -5,73 +5,84 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'none'; img-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#fafbf8">
-  <meta name="description" content="Three little robot puzzles, fresh every day. Choose Easy, Medium, or Hard and guide your bot home.">
+  <meta name="theme-color" content="#0b5e66">
+  <meta name="description" content="Every day a bottle washes up with a little robot inside, shaken to pieces. Tilt the bottle, put it back together, and meet it.">
   <title>botle</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <script src="puzzle.js" defer></script>
-  <script src="progress.js" defer></script>
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=2cf9842c">
+  <script src="engine.js?v=2cf9842c" defer></script>
+  <script src="bottles.js?v=2cf9842c" defer></script>
+  <script src="daily.js?v=2cf9842c" defer></script>
+  <script src="crews.js?v=2cf9842c" defer></script>
+  <script src="robots.js?v=2cf9842c" defer></script>
+  <script src="session.js?v=2cf9842c" defer></script>
+  <script src="sound.js?v=2cf9842c" defer></script>
+  <script src="app.js?v=2cf9842c" defer></script>
 </head>
-<body>
-  <noscript><p class="noscript-message">Enable JavaScript to play botle.</p></noscript>
-  <header class="site-header">
-    <a href="index.html" id="home-link" class="wordmark" aria-label="botle home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v5M12 4h8"/><rect x="5" y="10" width="22" height="17" rx="5"/><path d="M1 16v6m30-6v6M11 17v2m10-2v2m-9 4h8"/></svg>botle</a>
-    <button class="text-button" id="help-button">How to play <span class="help-mark">?</span></button>
+<body data-view="play" data-sea="0">
+  <div class="sea" aria-hidden="true"></div>
+  <noscript><p class="noscript">botle needs JavaScript to tilt the bottle.</p></noscript>
+  <header class="top">
+    <h1><a href="./" id="home" aria-label="botle, today's bottle"><svg viewBox="0 0 146 52" aria-hidden="true"><g class="logo-line"><path d="M9 6v38"/><circle cx="21" cy="32" r="12"/><path d="M83 9v28q0 7 8 7M75 20h16M103 6v38M115 32h24a12 12 0 1 0-4 9"/></g><path class="logo-line" d="M55 18v-8"/><rect class="logo-bot" x="40" y="18" width="30" height="27" rx="9"/><circle class="logo-eye" cx="49" cy="31" r="3.500"/><circle class="logo-eye" cx="61" cy="31" r="3.500"/><circle class="logo-bot" cx="55" cy="7" r="4"/></svg></a></h1>
+    <nav aria-label="Game">
+      <button type="button" id="shelf-button" class="pill">Shelf <b id="shelf-count">0</b></button>
+      <button type="button" id="sound" class="pill icon" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M4 9.500h3.500L12 5v14l-4.500-4.500H4Z"/><path class="sound-on" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="sound-off" d="m16 9.500 5 5m0-5-5 5"/></svg></button>
+      <button type="button" id="help-button" class="pill icon" aria-label="How to play">?</button>
+    </nav>
   </header>
   <main>
-    <section id="home-view" class="home-view" aria-labelledby="home-title">
-      <div class="landing-bot" aria-hidden="true"><div class="bot-body"><div class="bot-eyes"><i></i><i></i></div><span class="bot-nose"></span></div></div>
-      <h1 id="home-title" tabindex="-1">botle</h1>
-      <button id="play-today" class="play-today">Play today’s puzzles</button>
-      <div class="home-levels" aria-label="Choose a daily puzzle">
-        <button data-open-level="easy">Easy<span class="home-check" aria-hidden="true"></span></button>
-        <button data-open-level="medium">Medium<span class="home-check" aria-hidden="true"></span></button>
-        <button data-open-level="hard">Hard<span class="home-check" aria-hidden="true"></span></button>
-      </div>
-      <time id="home-date" class="home-date"></time>
-      <p id="home-progress" class="home-progress">0 of 3 solved</p>
+    <section id="crew" aria-labelledby="crew-name">
+      <div class="crew-head"><h2 id="crew-name"></h2><span id="crew-count"></span></div>
+      <ol id="week"></ol>
     </section>
-    <div id="play-view" class="play-view" hidden>
-    <div class="play-navigation"><button id="back-home" class="text-button">Home</button><span id="daily-progress" role="status">0 of 3 solved</span></div>
-    <section class="intro" aria-labelledby="title">
-      <div><h1 id="title">botle</h1></div>
-      <div class="today"><time id="puzzle-date"></time></div>
+    <section id="stage" aria-labelledby="bottle-title">
+      <div class="stage-head"><h2 id="bottle-title"></h2><div><span id="tilts"></span><button type="button" id="restart" class="plain">Start over</button><button type="button" id="skip" class="plain" hidden>Skip practice</button></div></div>
+      <div id="bottle" role="img" tabindex="-1" aria-label="A bottle"></div>
+      <div id="stand" hidden></div>
     </section>
-    <div class="puzzle-toolbar">
-      <div class="difficulty-tabs" role="tablist" aria-label="Daily puzzle difficulty">
-        <button id="tab-easy" role="tab" data-difficulty="easy" aria-selected="true" aria-controls="game-panel" tabindex="0"><span>Easy</span><span class="completion" aria-hidden="true"></span></button>
-        <button id="tab-medium" role="tab" data-difficulty="medium" aria-selected="false" aria-controls="game-panel" tabindex="-1"><span>Medium</span><span class="completion" aria-hidden="true"></span></button>
-        <button id="tab-hard" role="tab" data-difficulty="hard" aria-selected="false" aria-controls="game-panel" tabindex="-1"><span>Hard</span><span class="completion" aria-hidden="true"></span></button>
-      </div>
-      <span id="board-size" class="board-size">4 × 4 board</span>
-    </div>
-    <section id="game-panel" role="tabpanel" aria-labelledby="tab-easy" tabindex="0">
-    <div class="game">
-      <div class="board-column">
-        <div class="board" id="board" role="img" aria-label="Loading today's puzzle"></div>
-        <div class="board-legend"><span><i class="legend-bot"></i><span id="facing-label">Facing right</span></span><span><i class="legend-home"></i>Home</span><span><i class="legend-wall"></i>Obstacle</span></div>
-      </div>
-      <div class="program-column">
-        <div class="section-heading"><h2>Your route</h2><span id="command-count">0 / 16</span></div>
-        <div class="palette" aria-label="Add a command">
-          <button class="command-button" data-command="F"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-5 5 5-5 5 5"/></svg><span>Forward</span><kbd>W</kbd></button>
-          <button class="command-button" data-command="L"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19v-5a6 6 0 0 0-6-6H5m5-5L5 8l5 5"/></svg><span>Turn left</span><kbd>A</kbd></button>
-          <button class="command-button" data-command="R"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19v-5a6 6 0 0 1 6-6h8m-5-5 5 5-5 5"/></svg><span>Turn right</span><kbd>D</kbd></button>
+    <section id="talk" aria-label="Controls">
+      <p id="say"></p>
+      <div class="controls">
+        <button type="button" id="back" aria-label="Go back one tilt" title="Go back one tilt (Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5 4 9.500 8.500 14M4.500 9.500H14a5.500 5.500 0 0 1 0 11H9"/></svg></button>
+        <div class="tilt-pad" role="group" aria-label="Tilt the bottle">
+          <button type="button" data-tilt="L" aria-label="Tilt left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m6-6.500L4.500 12l6.500 6.500"/></svg></button>
+          <button type="button" data-tilt="U" aria-label="Tilt up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5m-6.500 6L12 4.500l6.500 6.500"/></svg></button>
+          <button type="button" data-tilt="D" aria-label="Tilt down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6.500-6 6.500 6.500 6.500-6.500"/></svg></button>
+          <button type="button" data-tilt="R" aria-label="Tilt right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6.500 6.500 6.500-6.500 6.500"/></svg></button>
         </div>
-        <div class="sequence" id="sequence" aria-label="Your command sequence"><p class="empty-sequence">Add commands.</p></div>
-        <div class="sequence-tools"><span>Tap a step to remove it</span><div><button id="undo" class="text-button" disabled>Undo</button><button id="clear" class="text-button" disabled>Clear</button></div></div>
-        <button id="run" class="run-button" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 9 6-9 6Z"/></svg><span>Run your route</span></button>
-        <p id="status" class="status" role="status" aria-live="polite">Facing right.</p>
-        <button id="hint" class="text-button hint-button">Hint</button>
+        <button type="button" id="nudge" class="wordy" title="Lean toward a shortest route (N)">Nudge</button>
       </div>
-    </div>
-    <section id="success" class="success" hidden aria-labelledby="success-title"><div class="success-icon">✦</div><div><h2 id="success-title">Solved</h2><p id="success-details"></p></div><div class="success-actions"><button id="next-level" class="share-button">Play Medium</button><button id="share" class="share-button">Share your solve</button></div></section>
+      <p id="rule"><span id="rule-picture" aria-hidden="true"></span><span>Body stops right under the head: <b>click</b>. Legs right under the body: <b>click</b>. Everything loose slides at once.</span></p>
     </section>
-    </div>
-    <footer class="site-footer"><p id="next-puzzle">New puzzles at 00:00 UTC</p></footer>
+    <section id="card" aria-labelledby="robot-name" hidden>
+      <p id="robot-place"></p>
+      <h2 id="robot-name" tabindex="-1"></h2>
+      <p id="robot-job"></p>
+      <blockquote id="robot-line"></blockquote>
+      <p id="result"></p>
+      <div class="actions"><button type="button" id="share" class="big">Share</button><button type="button" id="again" class="big second"></button><button type="button" id="onward" class="big" hidden></button></div>
+      <textarea id="share-text" readonly hidden rows="5" aria-label="Your result, ready to copy"></textarea>
+      <div id="tomorrow" hidden><span id="tomorrow-bottle" aria-hidden="true"></span><p id="countdown"></p></div>
+    </section>
   </main>
-  <dialog id="help-dialog"><button class="close-button" id="close-help" aria-label="Close instructions">×</button><p class="eyebrow">HELLO, HUMAN</p><h2>Help a little bot<br>find its way home.</h2><p>Your bot starts in the bottom-left corner, facing right. Home is the green tile.</p><ol><li>Choose <strong>Easy</strong> (4 × 4), <strong>Medium</strong> (5 × 5), or <strong>Hard</strong> (6 × 6). Each is a different daily puzzle.</li><li>Tap <strong>Forward</strong>, <strong>Turn left</strong>, or <strong>Turn right</strong> to build a route. Turns rotate in place; forward moves one tile.</li><li>Press <strong>Run your route</strong>. Avoid obstacles and the edge of the board.</li></ol><p>Tap any command to remove it. Switch levels any time; each route is saved separately. There’s no timer and no penalty for trying again.</p><p class="dialog-note">Three new puzzles arrive daily at midnight UTC. Your progress is saved in this browser.</p><button class="run-button" id="start-playing">Let’s play</button></dialog>
+  <p id="announce" class="unseen" role="status" aria-live="polite"></p>
+  <dialog id="help" aria-labelledby="help-title">
+    <button type="button" class="close" data-close aria-label="Close">×</button>
+    <h2 id="help-title">Put the robot back together</h2>
+    <ol id="help-steps">
+      <li><span id="help-tilt" class="picture"></span><p><b>Tilt the bottle.</b> Everything loose slides at once, until it hits something.</p></li>
+      <li><span id="help-snap" class="picture"></span><p><b>Stop in the right order.</b> A body right under a head snaps on. So do legs right under a body. Joined parts slide as one.</p></li>
+      <li><span id="help-wake" class="picture"></span><p><b>Head, body, legs: awake.</b> Fewer tilts makes a gentler trip.</p></li>
+    </ol>
+    <p>Swipe, use the arrows, or press the arrow keys. <kbd>Z</kbd> goes back, <kbd>R</kbd> starts over, <kbd>N</kbd> nudges. You cannot get stuck: every position can still be finished.</p>
+    <p>One bottle a day, and only on its day. The next one arrives at midnight, your time, and everyone gets the same robot for the same date. Monday is easy. Sunday is not. Progress is kept in this browser.</p>
+    <div class="actions"><button type="button" class="big" data-close>Got it</button><button type="button" id="practice" class="big second">Practice bottle</button></div>
+  </dialog>
+  <dialog id="shelf" aria-labelledby="shelf-title">
+    <button type="button" class="close" data-close aria-label="Close">×</button>
+    <div class="host"><button type="button" id="host" aria-label="Botle. Say something else"></button><div><h2 id="shelf-title">The shelf</h2><p id="host-line"></p></div></div>
+    <p id="shelf-stats"></p>
+    <div id="shelf-crews"></div>
+  </dialog>
 </body>
 </html>
