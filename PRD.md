@@ -57,7 +57,7 @@ Details:
 - A tilt that moves nothing does not count.
 - Some bottles have a **stowaway crab**. It slides like everything else and joins nothing. It is sometimes in the way and sometimes exactly the stopper you need.
 - **Back** and **Start over** are free and unlimited. The score is the number of tilts in the route that woke the robot.
-- **Nudge** leans the bottle in the direction of a shortest route from wherever you are. Nudges are counted and shown in the result.
+- **Nudge** leans the bottle in the direction of a shortest route from wherever you are. Nudges are counted, once per position, and shown in the shared result.
 - **You cannot get stuck.** Every position you can reach in every bottle can still be finished.
 - The first wake-up is the day's result and never changes. You can then try for a shorter route, which is saved as your best.
 

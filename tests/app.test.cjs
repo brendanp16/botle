@@ -147,3 +147,37 @@ test('tilts still finish when the browser stops drawing frames',async()=>{
   const app=createHarness({values:met(),noFrames:true});for(const way of route(TODAY)){app.key({L:'ArrowLeft',R:'ArrowRight',U:'ArrowUp',D:'ArrowDown'}[way]);await app.advance(1500)}
   await app.advance(3000);assert.equal(app.text('robot-name'),R.robot(TODAY).name);
 });
+const KEYS={L:'ArrowLeft',R:'ArrowRight',U:'ArrowUp',D:'ArrowDown'},lit=app=>app.document.querySelectorAll('.hinted').length;
+test('a hint never carries over to a bottle that did not ask for one',async()=>{
+  const app=createHarness();assert.equal(lit(app),1);app.click('skip');assert.equal(lit(app),0);
+  app.click('nudge');assert.equal(lit(app),1);await app.advance(900);app.day(TODAY).dispatch('click');assert.equal(lit(app),0);
+  app.click('practice');assert.equal(lit(app),1,'practice still gets its own');
+});
+test('a whole route typed at once is played in order, and so are quick steps back',async()=>{
+  const app=createHarness({values:met()}),all=route(TODAY);
+  for(const way of all.slice(0,-1))app.key(KEYS[way]);await app.advance(6000);assert.equal(app.save().days[TODAY].route,all.slice(0,-1));
+  for(let i=0;i<3;i++)app.key('z');await app.advance(3000);assert.equal(app.save().days[TODAY].route,all.slice(0,-4));
+  app.key('z');app.key(KEYS[all[all.length-5]]);await app.advance(3000);assert.equal(app.save().days[TODAY].route,all.slice(0,-4),'a tilt right after a step back counts');
+});
+test('a waiting tilt that moves nothing does not hold up the next one',async()=>{
+  const app=createHarness({values:met()}),bottle=E.parse(D.bottleCode(TODAY)),[a,b]=route(TODAY),after=E.replay(bottle,a).cells;
+  const still=E.KEYS.find(way=>E.tilt(bottle,after,way).distance.every(d=>d===0));assert(still);
+  for(const way of [a,still,b])app.key(KEYS[way]);await app.advance(3000);assert.equal(app.save().days[TODAY].route,a+b);
+});
+test('an untouched bottle is not started after its day is over',async()=>{
+  const app=createHarness({values:met()});app.setDate('2026-12-30T07:00:00Z');app.key(KEYS[route(TODAY)[0]]);await app.advance(700);
+  assert.match(app.text('bottle-title'),/^Today, December 30/);assert.equal(app.text('tilts'),'0 tilts');assert.equal(app.save().days?.[TODAY],undefined);
+});
+test('a robot that wakes as the date changes is not titled today',async()=>{
+  const app=createHarness({values:met()}),all=route(TODAY);await app.play(all.slice(0,-1));app.setDate('2026-12-29T23:59:59.800Z');
+  await app.play(all.at(-1));await app.advance(3000);assert.match(app.text('bottle-title'),/^Tuesday, December 29/);assert(app.save().days[TODAY].first);
+});
+test('the logo leaves practice once you have met Botle',async()=>{
+  const app=createHarness({values:met()});app.click('practice');assert.equal(app.text('bottle-title'),'Practice bottle');app.click('home');onToday(app);assert.equal(app.shown('crew'),true);
+});
+test('running out of tilts is explained',async()=>{
+  const bottle=E.parse(D.bottleCode(TODAY));let cells=bottle.start,long='';
+  while(long.length<2000){const way=E.KEYS.find(k=>{const r=E.tilt(bottle,cells,k);return k!==long.at(-1)&&r.distance.some(Boolean)&&!E.isWhole(bottle,r.cells)});assert(way);long+=way;cells=E.tilt(bottle,cells,way).cells}
+  const app=createHarness({values:saved({[TODAY]:{route:long,nudges:0,first:null,best:null}})});assert.equal(app.text('tilts'),'2000 tilts');
+  await app.play('LRUD');assert.match(app.text('say'),/lost count/);assert.equal(app.text('tilts'),'2000 tilts');app.click('back');await app.advance(400);assert.equal(app.text('tilts'),'1999 tilts');
+});
