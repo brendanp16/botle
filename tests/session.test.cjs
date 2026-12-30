@@ -46,6 +46,12 @@ test('nudges always point along a shortest route, from any position',()=>{
   let nudges=0;while(!session.whole){session.tilt(session.nudge());nudges++}
   assert.equal(nudges,start);assert.equal(session.day.first.nudges,nudges);
 });
+test('asking for the same hint again does not count again',()=>{
+  const session=S.createSession(code,undefined,DAY),way=session.nudge();
+  for(let i=0;i<30;i++)assert.equal(session.nudge(),way);assert.equal(session.day.nudges,1);
+  session.tilt(way);session.nudge();assert.equal(session.day.nudges,2);
+  while(!session.whole)session.tilt(session.nudge());assert.match(S.shareText(R.robot(DAY),session),new RegExp(` · ${best.length} nudges$`));
+});
 test('another tab cannot erase a wake-up or lose a better route',()=>{
   const values=new Map(),one=S.createStore(()=>disk(values)),two=S.createStore(()=>disk(values));
   one.setDay(DAY,{route:longer,nudges:0,first:{route:longer,nudges:0,on:DAY},best});

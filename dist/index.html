@@ -9,15 +9,15 @@
   <meta name="description" content="Every day a bottle washes up with a little robot inside, shaken to pieces. Tilt the bottle, put it back together, and meet it.">
   <title>botle</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=2cf9842c">
-  <script src="engine.js?v=2cf9842c" defer></script>
-  <script src="bottles.js?v=2cf9842c" defer></script>
-  <script src="daily.js?v=2cf9842c" defer></script>
-  <script src="crews.js?v=2cf9842c" defer></script>
-  <script src="robots.js?v=2cf9842c" defer></script>
-  <script src="session.js?v=2cf9842c" defer></script>
-  <script src="sound.js?v=2cf9842c" defer></script>
-  <script src="app.js?v=2cf9842c" defer></script>
+  <link rel="stylesheet" href="style.css?v=71cf7ab8">
+  <script src="engine.js?v=71cf7ab8" defer></script>
+  <script src="bottles.js?v=71cf7ab8" defer></script>
+  <script src="daily.js?v=71cf7ab8" defer></script>
+  <script src="crews.js?v=71cf7ab8" defer></script>
+  <script src="robots.js?v=71cf7ab8" defer></script>
+  <script src="session.js?v=71cf7ab8" defer></script>
+  <script src="sound.js?v=71cf7ab8" defer></script>
+  <script src="app.js?v=71cf7ab8" defer></script>
 </head>
 <body data-view="play" data-sea="0">
   <div class="sea" aria-hidden="true"></div>
@@ -80,7 +80,7 @@
   </dialog>
   <dialog id="shelf" aria-labelledby="shelf-title">
     <button type="button" class="close" data-close aria-label="Close">×</button>
-    <div class="host"><button type="button" id="host" aria-label="Botle. Say something else"></button><div><h2 id="shelf-title">The shelf</h2><p id="host-line"></p></div></div>
+    <div class="host"><button type="button" id="host" aria-label="Botle. Say something else"></button><div><h2 id="shelf-title">The shelf</h2><p id="host-line" aria-live="polite"></p></div></div>
     <p id="shelf-stats"></p>
     <div id="shelf-crews"></div>
   </dialog>

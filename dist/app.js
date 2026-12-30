@@ -92,7 +92,7 @@
 
   /* ---------- Movement ---------- */
   const lean={x:0,y:0,vx:0,vy:0,tx:0,ty:0};
-  let moves=null,frameId=0,last=0,busy=false,queued='',drag=null;
+  let moves=null,frameId=0,last=0,busy=false,queue=[],drag=null;
   function wake(){if(!frameId){last=0;frameId=requestAnimationFrame(frame)}}
   function place(part){
     part.element.setAttribute('transform',`translate(${part.x.toFixed(1)} ${part.y.toFixed(1)})`);
@@ -178,7 +178,8 @@
   function refresh(){
     const practice=view==='practice';
     $('tilts').textContent=practice?'':plural(session.tilts,'tilt');
-    $('back').disabled=$('restart').disabled=!session.tilts;
+    const held=document.activeElement;$('back').disabled=$('restart').disabled=!session.tilts;
+    if(held?.disabled)$('bottle').focus({preventScroll:true});
     describe();
   }
   function save(){
@@ -193,17 +194,21 @@
     sparks.innerHTML=marks;
   }
   const joinedNow=()=>{const found=new Set(),{bottle,cells}=session;for(let a=0;a<cells.length;a++)for(let b=0;b<cells.length;b++)if(a!==b&&E.joined(bottle,cells,a,b))found.add(`${a}${b}`);return found};
+  // Moves made while things are still sliding wait their turn, up to a handful.
+  const later=action=>{if(queue.length<6)queue.push(action)},next=()=>queue.shift()?.();
   async function tilt(way){
     if(view!=='play'&&view!=='practice'||session.whole)return;
-    if(busy){queued=way;return}
+    if(busy){later(()=>tilt(way));return}
+    // The date can change before the clock notices. An untouched bottle is not started late.
+    if(view==='play'&&!session.tilts&&D.dayKey()!==today){clock();return}
     clearHint();
     spark.old=joinedNow();
     const [dx,dy]=E.DIRS[way],axis=dx?'x':'y',played=session,step=session.tilt(way);
-    if(!step)return;
+    if(!step){queue=[];const text='I have lost count of the tilts. Go back a few, or start over.';say(text);announce(text);return}
     if(!step.moved){
       sound.full();lean.vx+=dx*9;lean.vy+=dy*9;wake();
       parts.forEach(part=>kick(part,axis,2));setMood('ouch',260);
-      const text=line('full');say(text);announce(`Tilt ${WAY[way]}. Nothing moved.`);return;
+      const text=line('full');say(text);announce(`Tilt ${WAY[way]}. Nothing moved.`);next();return;
     }
     busy=true;save();lean.tx=dx;lean.ty=dy;gaze={x:dx,y:dy};
     if(step.distance[headAt])setMood('wide');
@@ -217,8 +222,7 @@
     }
     if(step.whole){announce('Head, body and legs. The robot is awake.');await meet(step.firstWake);return}
     if(headAt>=0&&mood==='calm')lookForParts();else setTimeout(()=>{if(session===played&&!busy)lookForParts()},320);
-    comment(step,way);
-    if(queued){const next=queued;queued='';tilt(next)}
+    comment(step,way);next();
   }
   function comment(step,way){
     const neck=step.snaps&&E.groups(session.bottle,session.cells)[headAt]===E.groups(session.bottle,session.cells)[session.bottle.parts.indexOf('body')];
@@ -229,10 +233,11 @@
   }
   const isNecked=()=>{const label=E.groups(session.bottle,session.cells);return label[headAt]===label[session.bottle.parts.indexOf('body')]};
   async function rewind(change,text){
-    if(busy||!session.tilts)return;
+    if(busy){later(()=>rewind(change,text));return}
+    if(!session.tilts){next();return}
     clearHint();change();save();busy=true;sound.back();const played=session;
     await travel(session.cells,{duration:150});if(session!==played)return;
-    busy=false;queued='';refresh();setMood('calm');lookForParts();if(view==='practice')coach();else say(text);announce(`${text} ${positions()}.`);
+    busy=false;refresh();setMood('calm');lookForParts();if(view==='practice')coach();else say(text);announce(`${text} ${positions()}.`);next();
   }
   const back=()=>rewind(()=>session.back(),line('back')),restart=()=>rewind(()=>session.restart(),line('restart'));
   function clearHint(){document.querySelectorAll('[data-tilt]').forEach(button=>button.classList.remove('hinted'));$('bottle').querySelector('.guide')?.remove()}
@@ -260,7 +265,7 @@
   let meeting=0;
   async function meet(firstWake){
     const id=++meeting,pause=ms=>new Promise(done=>setTimeout(done,reduced()?Math.min(ms,60):ms));
-    busy=true;queued='';clearHint();say('Oh. Oh! That is all of me.');setMood('happy');
+    busy=true;queue=[];clearHint();say('Oh. Oh! That is all of me.');setMood('happy');
     await pause(520);if(id!==meeting)return;
     sound.cork();$('bottle').classList.add('popped');
     await pause(620);if(id!==meeting)return;
@@ -284,6 +289,7 @@
       $('robot-place').hidden=false;$('robot-place').textContent='That is the whole game';$('robot-job').textContent='One robot washes up each day, in pieces. Everyone gets the same one.';
       onward('Open today’s bottle',()=>open(today,{focus:true}));return;
     }
+    $('bottle-title').textContent=titleOf(key);
     const save_=store.read(),keys=D.weekKeys(D.weekIndex(key)),awake=keys.filter(k=>save_.days[k]?.first).length;
     $('robot-place').hidden=awake<7;$('robot-place').textContent=`${robot.crew}: that is all seven!`;
     const best=day.best.length;
@@ -301,11 +307,11 @@
   /* ---------- Opening a bottle ---------- */
   function paintSea(sea){document.body.dataset.sea=String(sea);document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(document.body).getPropertyValue('--sea').trim())}
   function begin(code,saved){
-    meeting++;busy=false;queued='';moves=null;drag=null;clearTimeout(moodTimer);Object.assign(lean,{x:0,y:0,vx:0,vy:0,tx:0,ty:0});
+    meeting++;busy=false;queue=[];moves=null;drag=null;clearTimeout(moodTimer);Object.assign(lean,{x:0,y:0,vx:0,vy:0,tx:0,ty:0});
     session=S.createSession(code,saved,today);mood='calm';
   }
   function showPlay(next){
-    view=next;document.body.dataset.view=view;$('bottle').hidden=$('talk').hidden=false;$('stand').hidden=$('card').hidden=true;
+    clearHint();view=next;document.body.dataset.view=view;$('bottle').hidden=$('talk').hidden=false;$('stand').hidden=$('card').hidden=true;
     $('skip').hidden=next!=='practice';$('nudge').hidden=next==='practice';$('restart').hidden=next==='practice';
     scene(session.bottle,robot.number>0?robot.number:0,D.rng(D.seedOf(`sand:${robot.key}`)));refresh();wake();setMood('calm');lookForParts();
   }
@@ -354,7 +360,7 @@
       if(state==='awake'||state==='today')return `<li><button type="button" data-day="${day}" class="slot is-${state}" aria-label="${name}: ${state==='awake'?`${who.name}, awake`:CAPTION.today}"${here}>${inside}</button></li>`;
       return `<li><span role="img" class="slot is-${state}" aria-label="${name}: ${CAPTION[state]}"${here}>${inside}</span></li>`;
     }).join('');
-    $('week').querySelectorAll('button').forEach(button=>{button.addEventListener('click',()=>{sound.tap();open(button.dataset.day)});if(button.dataset.day===held)button.focus()});
+    $('week').querySelectorAll('button').forEach(button=>{button.addEventListener('click',()=>{sound.tap();open(button.dataset.day,{focus:true})});if(button.dataset.day===held)button.focus()});
     $('shelf-count').textContent=S.stats(days,today).awake;
   }
   let hostLine=0;
@@ -403,7 +409,7 @@
   function clock(){
     const before=today;
     if(newDay()){
-      if(view==='done'){if(key===before)open(today);else showAwake();return}
+      if(view==='done'){if(key===before){const held=document.activeElement;open(today,{focus:!!(held?.closest?.('#card')||held?.closest?.('#stand'))});announce(`A new day. ${$('bottle-title').textContent}.`)}else showAwake();return}
       if(view==='play'&&!session.whole){
         // Never take a half-solved bottle out of someone's hands. An untouched one can go.
         if(!session.tilts){open(today);return}
@@ -421,6 +427,8 @@
   const bottle=$('bottle');
   bottle.addEventListener('pointerdown',event=>{
     if(event.button>0||view!=='play'&&view!=='practice')return;
+    // A second finger is a pinch, not a tilt.
+    if(event.isPrimary===false){drag=null;lean.tx=lean.ty=0;wake();return}
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,dx:0,dy:0};try{bottle.setPointerCapture(event.pointerId)}catch{}
   });
   bottle.addEventListener('pointermove',event=>{
@@ -451,7 +459,7 @@
   $('back').addEventListener('click',back);$('restart').addEventListener('click',restart);$('nudge').addEventListener('click',nudge);
   $('skip').addEventListener('click',()=>{store.set({met:true});open(today,{focus:true})});
   $('share').addEventListener('click',share);$('again').addEventListener('click',()=>{sound.tap();open(key,{again:true,focus:true})});
-  $('home').addEventListener('click',event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();sound.tap();if(view==='practice')return;if(key!==today||view==='practised')open(today)});
+  $('home').addEventListener('click',event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();sound.tap();if(view==='practice'){if(store.read().met)open(today);return}if(key!==today||view==='practised')open(today)});
   const SWIPES={arrowleft:'L',arrowright:'R',arrowup:'U',arrowdown:'D',a:'L',d:'R',w:'U',s:'D'};
   document.addEventListener('keydown',event=>{
     if(event.ctrlKey||event.metaKey||event.altKey||$('help').open||$('shelf').open||view!=='play'&&view!=='practice')return;

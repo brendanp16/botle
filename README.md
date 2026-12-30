@@ -84,7 +84,7 @@ Dates, bottles and results all live on the player's device and can be inspected 
 
 After changing any script or style in `dist/`, run `node tools/stamp.cjs`. It updates the version on their links in `index.html` so browsers never mix old and new files. `npm run check` fails if you forget.
 
-Upload the contents of `dist/` to any static HTTPS host. `_headers` sets the content policy, HSTS and other response headers on hosts that support that file, such as Cloudflare; set the equivalents elsewhere and check the live responses. The same content policy is in `index.html` as a fallback, and a test keeps the two in agreement. It blocks inline scripts, inline style attributes and all connections, and the page cannot be embedded in a frame.
+On Vercel, `vercel.json` serves `dist/` with no build step and sets the content policy, HSTS and other response headers. For other static HTTPS hosts, upload the contents of `dist/`; `_headers` sets the same headers where that file is supported, such as Cloudflare. The content policy is also in `index.html` as a fallback, and tests keep all three in agreement. It blocks inline scripts, inline style attributes and all connections, and the page cannot be embedded in a frame.
 
 ## What the tests do not cover
 

@@ -63,7 +63,7 @@
     if(day.first&&!finished(day.first.route)){day.first=null;day.best=null}
     if(day.first&&!finished(day.best))day.best=day.first.route;
     if(!E.replay(bottle,day.route))day.route='';
-    let past=[bottle.start];for(const key of day.route)past.push(E.tilt(bottle,past.at(-1),key).cells);
+    let past=[bottle.start],hinted=null;for(const key of day.route)past.push(E.tilt(bottle,past.at(-1),key).cells);
     return{
       bottle,par,day,
       get cells(){return past.at(-1)},
@@ -84,7 +84,8 @@
       },
       back(){if(!day.route)return false;past.pop();day.route=day.route.slice(0,-1);return true},
       restart(){day.route='';past=[bottle.start]},
-      nudge(){const route=E.solve(bottle,past.at(-1));if(!route)return null;day.nudges++;return route[0]}
+      // Asking again from the same spot shows the same hint, so it counts once.
+      nudge(){const route=E.solve(bottle,past.at(-1));if(!route)return null;if(hinted!==day.route){day.nudges++;hinted=day.route}return route[0]}
     };
   }
   // How the trip felt from the inside. It shows on the robot's face.

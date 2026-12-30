@@ -26,6 +26,11 @@ test('standalone hosting headers and HTML fallback agree on the content policy',
   assert(!meta.includes('unsafe-inline'));assert(!meta.includes('unsafe-eval'));
   for(const name of ['X-Content-Type-Options: nosniff','Referrer-Policy: no-referrer','X-Frame-Options: DENY','Strict-Transport-Security: max-age=31536000'])assert(headers.includes(name));
 });
+test('Vercel sends the same headers as _headers, which it does not read, and serves only dist',()=>{
+  const config=JSON.parse(read('vercel.json')),listed=read('dist/_headers').split('\n').filter(line=>/^\s+\S/.test(line)).map(line=>line.trim());
+  assert.equal(config.outputDirectory,'dist');assert.equal(config.headers.length,1);assert.equal(config.headers[0].source,'/(.*)');
+  assert.deepEqual(config.headers[0].headers.map(({key,value})=>`${key}: ${value}`),listed);
+});
 // Contrast of every text and background pair the page uses, including all seven seas.
 test('text contrast is at least 4.5 to 1',()=>{
   const css=read('dist/style.css'),light=hex=>{const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
