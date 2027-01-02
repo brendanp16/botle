@@ -82,7 +82,7 @@ Dates, bottles and results all live on the player's device and can be inspected 
 
 ## Publishing
 
-After changing any script or style in `dist/`, run `node tools/stamp.cjs`. It updates the version on their links in `index.html` so browsers never mix old and new files. `npm run check` fails if you forget.
+After changing any script or style in `dist/`, run `node tools/stamp.cjs`. It updates the version on their links in `index.html` so browsers never mix old and new files. `npm run check` fails if you forget. GitHub runs the same check on every pull request and on every push to `main`.
 
 On Vercel, `vercel.json` serves `dist/` with no build step and sets the content policy, HSTS and other response headers. For other static HTTPS hosts, upload the contents of `dist/`; `_headers` sets the same headers where that file is supported, such as Cloudflare. The content policy is also in `index.html` as a fallback, and tests keep all three in agreement. It blocks inline scripts, inline style attributes and all connections, and the page cannot be embedded in a frame.
 
